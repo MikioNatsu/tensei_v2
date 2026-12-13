@@ -81,6 +81,7 @@ func run(cfg *config.Config, log *slog.Logger) error {
 		Limiter:     ratelimit.New(writesPerMinute, rdb),
 		CORSOrigins: cfg.CORSOrigins,
 		AppEnv:      cfg.AppEnv,
+		TelegramBot: cfg.BotUsername,
 		Checks: map[string]api.Pinger{
 			"postgres": api.PingFunc(pool.Ping),
 			"redis":    api.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),

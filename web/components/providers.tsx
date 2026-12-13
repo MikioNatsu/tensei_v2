@@ -1,0 +1,106 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { api } from "@/lib/client";
+import type { Dict } from "@/lib/i18n";
+import type { Energy, Me } from "@/lib/types";
+
+const DictContext = createContext<Dict | null>(null);
+
+export function useDict(): Dict {
+  const d = useContext(DictContext);
+  if (!d) throw new Error("useDict outside Providers");
+  return d;
+}
+
+type Viewer = {
+  /** null until the first /me answer arrives. */
+  me: Me | null;
+  telegramBot: string;
+  refresh: () => Promise<Me | null>;
+  /** Makes sure a signed-out visitor has a guest identity (and energy). */
+  ensureGuest: () => Promise<Me | null>;
+  setEnergy: (e: Energy) => void;
+  logout: () => Promise<void>;
+};
+
+const ViewerContext = createContext<Viewer | null>(null);
+
+export function useViewer(): Viewer {
+  const v = useContext(ViewerContext);
+  if (!v) throw new Error("useViewer outside Providers");
+  return v;
+}
+
+export function Providers({ dict, children }: { dict: Dict; children: React.ReactNode }) {
+  const [me, setMe] = useState<Me | null>(null);
+  const [telegramBot, setTelegramBot] = useState("");
+  const guestRequest = useRef<Promise<Me | null> | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const m = await api<Me>("/me");
+      setMe(m);
+      return m;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const ensureGuest = useCallback(async () => {
+    if (me && (me.user || me.energy)) return me;
+    guestRequest.current ??= api<Me>("/guest", { method: "POST" })
+      .then((m) => {
+        setMe(m);
+        return m;
+      })
+      .catch(() => null)
+      .finally(() => {
+        guestRequest.current = null;
+      });
+    return guestRequest.current;
+  }, [me]);
+
+  const setEnergy = useCallback((energy: Energy) => {
+    setMe((m) => (m ? { ...m, energy } : { user: null, guest: true, tier: "free", energy }));
+  }, []);
+
+  const logout = useCallback(async () => {
+    await api("/auth/logout", { method: "POST" }).catch(() => undefined);
+    await refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    // Initial load of who is watching; state is set once the requests resolve.
+    let alive = true;
+    api<Me>("/me")
+      .then((m) => alive && setMe(m))
+      .catch(() => alive && setMe({ user: null, guest: true, tier: "free", energy: null }));
+    api<{ telegram_bot?: string }>("/meta")
+      .then((m) => alive && setTelegramBot(m.telegram_bot ?? ""))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Refetch when the next energy point is due, so every gauge ticks up.
+  const nextAt = me?.energy?.next_at;
+  useEffect(() => {
+    if (!nextAt) return;
+    const ms = new Date(nextAt).getTime() - Date.now() + 1000;
+    const t = setTimeout(refresh, Math.max(ms, 1000));
+    return () => clearTimeout(t);
+  }, [nextAt, refresh]);
+
+  const viewer = useMemo<Viewer>(
+    () => ({ me, telegramBot, refresh, ensureGuest, setEnergy, logout }),
+    [me, telegramBot, refresh, ensureGuest, setEnergy, logout],
+  );
+
+  return (
+    <DictContext.Provider value={dict}>
+      <ViewerContext.Provider value={viewer}>{children}</ViewerContext.Provider>
+    </DictContext.Provider>
+  );
+}

@@ -1,0 +1,106 @@
+.card {
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+  width: 100%;
+}
+
+.frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  border: 2px solid var(--shade);
+  box-shadow: 5px 5px 0 var(--shade);
+  background: var(--panel);
+  overflow: hidden;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.card:hover .frame,
+.card:focus-visible .frame {
+  transform: translate(-3px, -3px);
+  box-shadow: 8px 8px 0 var(--sakura);
+}
+
+.art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Generated cover: two flat tones split on a diagonal, like a cel. */
+.generated {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  color: rgb(255 255 255 / 0.9);
+  text-shadow: 4px 4px 0 rgb(0 0 0 / 0.35);
+  background: linear-gradient(160deg, hsl(var(--hue) 70% 58%) 0 48%, hsl(var(--hue) 65% 38%) 48% 100%);
+}
+
+.badge {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  padding: 0.15rem 0.55rem 0.15rem 0.45rem;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--shade);
+  box-shadow: 3px 3px 0 var(--shade);
+}
+
+.info {
+  background: var(--cyan);
+}
+
+.vip {
+  background: var(--amber);
+}
+
+.score {
+  background: var(--ink);
+}
+
+.title {
+  font-weight: 800;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sub {
+  font-size: 0.82rem;
+  color: var(--haze);
+}
+
+.row {
+  display: grid;
+  gap: 1rem;
+}
+
+.rowTitle {
+  font-size: var(--step-1);
+}
+
+.track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(132px, 16vw, 172px);
+  gap: 1.1rem;
+  overflow-x: auto;
+  padding: 0 10px 14px 0;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.track > * {
+  scroll-snap-align: start;
+}

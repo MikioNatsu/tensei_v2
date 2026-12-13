@@ -1,0 +1,108 @@
+.anime {
+  display: grid;
+  gap: calc(var(--gap) * 1.5);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(150px, 280px) 1fr;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: start;
+}
+
+.poster {
+  aspect-ratio: 2 / 3;
+  border: 3px solid var(--shade);
+  box-shadow: 8px 8px 0 var(--sakura);
+  overflow: hidden;
+}
+
+.info {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  max-width: 68ch;
+}
+
+.title {
+  font-size: var(--step-3);
+  text-wrap: balance;
+  text-shadow: 3px 3px 0 var(--shade);
+}
+
+.original {
+  color: var(--cyan);
+  font-weight: 600;
+  margin-top: -0.5rem;
+}
+
+.facts,
+.genres {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.facts li {
+  padding: 0.2rem 0.65rem;
+  border: 2px solid var(--line);
+  background: var(--night-2);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.facts .score {
+  background: var(--ink);
+  color: var(--shade);
+  border-color: var(--shade);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+}
+
+.facts .vip {
+  background: var(--amber);
+  color: var(--shade);
+  border-color: var(--shade);
+}
+
+.genres a {
+  color: var(--cyan);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.genres li + li::before {
+  content: "/";
+  margin-right: 0.5rem;
+  color: var(--line);
+}
+
+.synopsis {
+  opacity: 0.9;
+}
+
+.episodes {
+  display: grid;
+  gap: 1rem;
+}
+
+.episodes h2 {
+  font-size: var(--step-1);
+}
+
+.skeleton {
+  height: 70vh;
+}
+
+@media (max-width: 640px) {
+  .head {
+    grid-template-columns: 1fr;
+  }
+  .poster {
+    width: 52%;
+  }
+}

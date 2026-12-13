@@ -1,0 +1,37 @@
+.watch {
+  display: grid;
+  gap: var(--gap);
+}
+
+.head {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.back {
+  color: var(--cyan);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  justify-self: start;
+}
+
+.title {
+  font-size: var(--step-2);
+}
+
+.episodes {
+  display: grid;
+  gap: 1rem;
+  margin-top: var(--gap);
+}
+
+.episodes h2 {
+  font-size: var(--step-1);
+}
+
+.skeleton {
+  aspect-ratio: 16 / 9;
+  background: var(--night-2);
+  border: 3px solid var(--shade);
+}

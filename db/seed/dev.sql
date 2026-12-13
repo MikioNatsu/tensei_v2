@@ -38,7 +38,7 @@ ON CONFLICT DO NOTHING;
 -- Neon Ronin's newest episode is still in its VIP-early window.
 INSERT INTO episodes (anime_id, fandub_id, number, title, hls_url, duration_seconds, op_start, op_end, ed_start,
                       status, released_at, early_until)
-SELECT a.id, NULL::bigint, n, 'Episode ' || n,
+SELECT a.id, NULL::bigint, n, '',
        'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', 596, 10, 40, 560, 'published',
        now() - make_interval(days => (s.total - n) * 7),
        CASE WHEN a.slug = 'neon-ronin' AND n = s.total THEN now() + interval '6 hours' END
@@ -49,7 +49,7 @@ ON CONFLICT ON CONSTRAINT episodes_unique_number DO NOTHING;
 
 INSERT INTO episodes (anime_id, fandub_id, number, title, hls_url, duration_seconds, op_start, op_end, ed_start,
                       status, released_at)
-SELECT a.id, f.id, n, 'Episode ' || n, 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', 596, 10, 40, 560,
+SELECT a.id, f.id, n, '', 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', 596, 10, 40, 560,
        'published', now() - make_interval(days => (5 - n) * 7) + interval '1 day'
 FROM anime a JOIN fandubs f ON f.slug = 'neon-voice'
 CROSS JOIN LATERAL generate_series(1, 4) n

@@ -1,0 +1,86 @@
+.gauge {
+  display: inline-grid;
+  justify-items: start;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bolt {
+  color: var(--mint);
+  font-size: 1.1em;
+  filter: drop-shadow(0 0 6px rgb(69 255 176 / 0.7));
+}
+
+.cells {
+  display: flex;
+  gap: 3px;
+}
+
+.cell {
+  width: 9px;
+  height: 16px;
+  transform: skewX(-18deg);
+  background: var(--night);
+  border: 1.5px solid var(--mint-deep);
+}
+
+.lg .cell {
+  width: 14px;
+  height: 24px;
+}
+
+.on {
+  background: var(--mint);
+  border-color: var(--mint);
+  box-shadow: 0 0 8px rgb(69 255 176 / 0.55);
+}
+
+/* Overflow points above max (rewards can overfill the bar). */
+.over.on {
+  background: #c8ffe6;
+}
+
+/* The cells an action is about to spend blink once per second. */
+.spend {
+  animation: spend 1s steps(2, jump-none) infinite;
+}
+
+.charging {
+  border-style: dashed;
+  border-color: var(--mint);
+}
+
+.num {
+  font-weight: 800;
+  font-size: 0.95em;
+}
+
+.max {
+  color: var(--haze);
+  font-weight: 600;
+}
+
+.next {
+  padding-left: 1.6em;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 0.72rem;
+  color: var(--haze);
+  line-height: 1.2;
+}
+
+@keyframes spend {
+  from {
+    background: var(--mint);
+  }
+  to {
+    background: var(--sakura);
+    border-color: var(--sakura);
+    box-shadow: 0 0 8px rgb(255 61 154 / 0.7);
+  }
+}

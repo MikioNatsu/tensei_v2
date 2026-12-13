@@ -1,0 +1,110 @@
+.home {
+  display: grid;
+  gap: calc(var(--gap) * 1.6);
+}
+
+/* Hero: a character-select card. Poster on the left, the title set large and
+   heavy on the right, a flat diagonal light band behind both. */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(150px, 260px) 1fr;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: end;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border: 2px solid var(--line);
+  box-shadow: 8px 8px 0 var(--shade);
+  background:
+    linear-gradient(115deg, transparent 0 42%, rgb(255 61 154 / 0.18) 42% 58%, transparent 58%),
+    linear-gradient(180deg, var(--night-2), var(--panel));
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.banner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.28;
+  z-index: -1;
+}
+
+.heroPoster {
+  aspect-ratio: 2 / 3;
+  border: 3px solid var(--shade);
+  box-shadow: 8px 8px 0 var(--sakura);
+  transform: rotate(-2deg);
+  overflow: hidden;
+}
+
+.heroText {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 62ch;
+}
+
+.facts {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--haze);
+  font-weight: 700;
+}
+
+.score {
+  padding: 0.1rem 0.5rem;
+  background: var(--ink);
+  color: var(--shade);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--shade);
+}
+
+.heroTitle {
+  font-size: var(--step-4);
+  text-wrap: balance;
+  text-shadow: 4px 4px 0 var(--shade);
+}
+
+.original {
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+.synopsis {
+  color: var(--ink);
+  opacity: 0.85;
+  max-width: 60ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.4rem;
+}
+
+.empty {
+  color: var(--haze);
+}
+
+.heroSkeleton {
+  height: clamp(320px, 45vw, 460px);
+  background: var(--night-2);
+  border: 2px solid var(--line);
+}
+
+.rowSkeleton {
+  height: 320px;
+}
+
+@media (max-width: 640px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .heroPoster {
+    width: 46%;
+  }
+}

@@ -40,6 +40,8 @@ type Deps struct {
 	Limiter     *ratelimit.Limiter
 	CORSOrigins []string
 	AppEnv      string
+	// TelegramBot is the bot username for the Login Widget (may be empty).
+	TelegramBot string
 	// Checks are run by /readyz, by name.
 	Checks map[string]Pinger
 	// Modules mount under /api/v1, in order.
@@ -71,9 +73,10 @@ func NewRouter(d Deps) http.Handler {
 		r.Use(d.Limiter.Writes)
 		r.Get("/meta", func(w http.ResponseWriter, _ *http.Request) {
 			httpx.JSON(w, http.StatusOK, map[string]string{
-				"version": buildinfo.Version,
-				"commit":  buildinfo.Commit,
-				"env":     d.AppEnv,
+				"version":      buildinfo.Version,
+				"commit":       buildinfo.Commit,
+				"env":          d.AppEnv,
+				"telegram_bot": d.TelegramBot,
 			})
 		})
 		for _, m := range d.Modules {
