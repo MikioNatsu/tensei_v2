@@ -1,0 +1,162 @@
+.hud {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgb(12 10 36 / 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 2px solid var(--line);
+  box-shadow: 0 4px 0 var(--shade);
+}
+
+.inner {
+  width: var(--page);
+  margin-inline: auto;
+  min-height: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding-block: 0.5rem;
+}
+
+.logo {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+  color: #fff;
+  text-shadow:
+    3px 3px 0 var(--sakura-deep),
+    0 0 18px rgb(255 61 154 / 0.6);
+}
+
+.nav {
+  display: flex;
+  gap: 1.25rem;
+  font-weight: 700;
+}
+
+.nav a {
+  padding-block: 0.4rem;
+  border-bottom: 3px solid transparent;
+}
+
+.nav a:hover {
+  border-color: var(--sakura);
+}
+
+.status {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem 1.25rem;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--cyan);
+  background: var(--panel-2);
+  font-weight: 800;
+  object-fit: cover;
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 75% 100%, 0 100%);
+}
+
+.who {
+  display: grid;
+  line-height: 1.15;
+}
+
+.name {
+  font-weight: 800;
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.level {
+  font-size: 0.75rem;
+  color: var(--cyan);
+}
+
+.link {
+  background: none;
+  border: 0;
+  padding: 0.4rem 0;
+  color: var(--haze);
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  color: var(--ink);
+}
+
+.dialog {
+  width: min(420px, 100% - 2rem);
+  padding: 1.5rem;
+  color: var(--ink);
+  display: none;
+  gap: 1rem;
+}
+
+.dialog[open] {
+  display: grid;
+}
+
+.dialog::backdrop {
+  background: rgb(5 4 15 / 0.75);
+}
+
+.dialog h2 {
+  font-size: var(--step-1);
+}
+
+.dialog p {
+  color: var(--haze);
+}
+
+.short {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .inner {
+    gap: 0.25rem 1rem;
+  }
+  .nav {
+    order: 3;
+    width: 100%;
+  }
+  .status {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+  }
+  .compact {
+    min-height: 40px;
+    padding: 0.4rem 0.8rem;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+  .who,
+  .player .link {
+    display: none;
+  }
+}

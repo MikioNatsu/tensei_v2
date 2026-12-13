@@ -1,0 +1,23 @@
+.status {
+  min-height: 60vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.25rem;
+  text-align: center;
+}
+
+.status h1 {
+  font-size: var(--step-2);
+  max-width: 24ch;
+}
+
+.code {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(5rem, 20vw, 10rem);
+  line-height: 1;
+  color: var(--night-2);
+  -webkit-text-stroke: 3px var(--sakura);
+  text-shadow: 8px 8px 0 var(--shade);
+}

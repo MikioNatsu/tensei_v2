@@ -1,12 +1,25 @@
 # Tensei web
 
-Next.js app (App Router): fast mode pages, `/city` (PixiJS, from phase 5), `/admin`, `/fadmin`.
+Next.js app (App Router, Cache Components): the fast mode pages now; `/city` (PixiJS, phase 5), `/admin` and `/fadmin` later.
 
 ```bash
 npm install
-npm run dev     # http://localhost:3000
+npm run dev     # http://localhost:3000 (Uzbek), http://ru.localhost:3000 (Russian)
 npm run lint
+npm run typecheck
 npm run build   # standalone output for the Docker image
 ```
+
+Run the Go API too (`make api` at the repo root, `make seed` for sample anime). The web app talks to it in two ways:
+
+- Server Components read the public catalog from `API_ORIGIN` (default `http://localhost:8080`), cached with `use cache`.
+- The browser calls same-origin `/api/v1/...` for everything per viewer (energy, unlocks, the player, login). `next.config.ts` rewrites `/api` to `API_ORIGIN`; in production nginx sends `/api` straight to the API.
+
+## How it is put together
+
+- **Language by host.** `proxy.ts` rewrites every page request to `app/[lang]/...`: `ru.` hosts get Russian, everything else Uzbek. URLs have no language prefix. Text lives in `lib/i18n.ts`.
+- **Pages are cacheable.** Catalog data never depends on the viewer. Viewer state (`components/providers.tsx`) loads in the browser, so the static shell stays the same for everyone.
+- **Telegram login** uses the Login Widget with the bot from `BOT_USERNAME` (served by `/api/v1/meta`). Set the site's domain on the bot with BotFather (`/setdomain`), or the widget will not load.
+- **Guests** send a random device id (`X-Tensei-Device`, kept in localStorage) so clearing cookies does not reset energy.
 
 This Next.js version ships its docs in `node_modules/next/dist/docs/`; read them before writing Next.js code (see `AGENTS.md`).

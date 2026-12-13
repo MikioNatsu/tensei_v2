@@ -7,7 +7,9 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
+# The /api rewrite target is fixed at build time (next.config.ts).
+ARG API_ORIGIN=http://api:8080
+ENV NEXT_TELEMETRY_DISABLED=1 API_ORIGIN=$API_ORIGIN
 RUN npm run build
 
 FROM node:22-alpine

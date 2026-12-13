@@ -1,0 +1,78 @@
+.catalog {
+  display: grid;
+  gap: var(--gap);
+}
+
+.title {
+  font-size: var(--step-3);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 2fr repeat(4, minmax(0, 1fr)) auto;
+  gap: 0.9rem;
+  align-items: end;
+  padding: 1.1rem;
+}
+
+.search input,
+.field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  background: var(--night);
+  border: 2px solid var(--line);
+  border-radius: 3px;
+}
+
+.search input::placeholder {
+  color: var(--haze);
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  color: var(--haze);
+}
+
+.field select {
+  color: var(--ink);
+}
+
+.buttons {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.note {
+  color: var(--haze);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 1.75rem 1.25rem;
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem;
+  font-weight: 700;
+}
+
+.skeleton {
+  height: 60vh;
+}
+
+@media (max-width: 960px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .search,
+  .buttons {
+    grid-column: 1 / -1;
+  }
+}
