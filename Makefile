@@ -8,7 +8,7 @@ sqlc:     ; cd db && sqlc generate
 test:     ; go test -race -count=1 ./...
 # needs TENSEI_TEST_DB (see .env.example)
 test-int: ; go test -race -count=1 ./internal/platform/db/...
-lint:     ; test -z "$$(gofmt -l .)" && go vet ./... && cd web && npm run lint
+lint:     ; test -z "$$(gofmt -l .)" && go vet ./... && cd web && npm run lint && npm run typecheck
 web:      ; cd web && npm run dev
 build:    ; for c in api worker migrate; do CGO_ENABLED=0 go build -o bin/tensei-$$c ./cmd/$$c; done
 up:       ; docker compose up -d --build

@@ -28,5 +28,5 @@ gofmt -l .            # must print nothing
 go vet ./...
 cd db && sqlc diff    # generated code matches queries
 TENSEI_TEST_DB=postgres://postgres:postgres@127.0.0.1:5432/tensei_test?sslmode=disable go test -race ./...
-cd web && npm run lint && npx tsc --noEmit && npm run build
+cd web && npm run lint && npm run typecheck && npm run build
 ```
