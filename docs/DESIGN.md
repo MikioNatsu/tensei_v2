@@ -389,16 +389,18 @@ ab_assignments(viewer_key, experiment, variant)
 ## 20. API (first cut)
 
 ```
-Auth      POST /auth/telegram · POST /auth/logout · GET /me
+Auth      POST /auth/telegram · POST /auth/logout · GET /me · POST /guest
 Economy   GET /me/wallet · POST /energy/refill {neon|crystal} · GET /ledger
-Unlock    POST /episodes/{id}/unlock → {via, expires_at} · GET /episodes/{id}/stream (signed HLS)
+Unlock    POST /episodes/{id}/unlock → {via, expires_at, spent, energy} (402 not_enough_energy) · GET /episodes/{id}/access
+          GET /episodes/{id}/stream (signed HLS) · GET /anime/{id}/unlocks (viewer's open numbers)
 Subs      GET /plans · POST /subscribe {plan, period, pay:inpay|crystal} · POST /crystals/checkout
 Payments  POST /payments/inpay/webhook
-Progress  POST /watch/progress · GET /me/progress (xp, level, rank)
+Progress  POST /watch/progress → {newly_completed} · GET /me/continue · GET /me/progress (xp, level, rank)
 Quests    GET /quests · POST /quests/{id}/claim · POST /streak/claim · POST /city/visit {building}
 Sponsor   POST /sponsor/start → token · POST /sponsor/finish {token}
 Avatar    GET /items · GET /shop · POST /shop/buy · PUT /me/avatar
-Catalog   GET /anime · /anime/{slug} · /schedule · /search · /news
+Catalog   GET /genres · /anime?genre&kind&status&year&q&sort&page&limit · /anime/{slug} · /episodes/latest · /schedule · /news
+          (catalog responses are viewer-independent and cacheable; per-viewer state comes from the Unlock routes)
 Social    GET/POST /episodes/{id}/comments · POST /comments/{id}/like · POST /follow/{type}/{id} · POST /rate
 City      GET /city/ghosts
 Referral  GET /me/referral

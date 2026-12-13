@@ -14,6 +14,9 @@ import (
 
 	"github.com/MikioNatsu/tensei_v2/db"
 	"github.com/MikioNatsu/tensei_v2/internal/api"
+	"github.com/MikioNatsu/tensei_v2/internal/catalog"
+	"github.com/MikioNatsu/tensei_v2/internal/economy"
+	"github.com/MikioNatsu/tensei_v2/internal/identity"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/auth"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/buildinfo"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/config"
@@ -21,10 +24,16 @@ import (
 	"github.com/MikioNatsu/tensei_v2/internal/platform/logx"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/ratelimit"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/redisx"
+	"github.com/MikioNatsu/tensei_v2/internal/playback"
+	"github.com/MikioNatsu/tensei_v2/internal/store"
 )
 
-// writesPerMinute caps API writes per caller (ratelimit.Limiter).
-const writesPerMinute = 120
+const (
+	// writesPerMinute caps API writes per caller (ratelimit.Limiter).
+	writesPerMinute = 120
+	// settingsTTL is how long economy_config is cached; admin edits apply within it.
+	settingsTTL = 30 * time.Second
+)
 
 func main() {
 	cfg := config.Load()
@@ -59,9 +68,16 @@ func run(cfg *config.Config, log *slog.Logger) error {
 	}
 	defer rdb.Close()
 
+	authm := auth.NewManager(cfg.JWTSecret, cfg.BotToken)
+	settings := economy.NewSettings(store.New(pool), log, settingsTTL)
+	ident := identity.NewHandlers(identity.NewService(identity.Options{
+		Pool: pool, Auth: authm, Settings: settings, OwnerTgIDs: cfg.OwnerTgIDs, IPHashSalt: cfg.IPHashSalt, Log: log,
+	}), auth.CookiesFor(cfg.SiteURL))
+	play := playback.NewHandlers(playback.NewService(playback.Options{Pool: pool, Settings: settings, Log: log}), ident.Viewer)
+
 	handler := api.NewRouter(api.Deps{
 		Log:         log,
-		Auth:        auth.NewManager(cfg.JWTSecret, cfg.BotToken),
+		Auth:        authm,
 		Limiter:     ratelimit.New(writesPerMinute, rdb),
 		CORSOrigins: cfg.CORSOrigins,
 		AppEnv:      cfg.AppEnv,
@@ -69,6 +85,7 @@ func run(cfg *config.Config, log *slog.Logger) error {
 			"postgres": api.PingFunc(pool.Ping),
 			"redis":    api.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
 		},
+		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), log), play},
 	})
 
 	srv := &http.Server{

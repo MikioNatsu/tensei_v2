@@ -1,13 +1,15 @@
-.PHONY: api worker migrate status sqlc test test-int lint web build up down
+.PHONY: api worker migrate status seed sqlc test test-int lint web build up down
 
 api:      ; go run ./cmd/api
 worker:   ; go run ./cmd/worker
 migrate:  ; go run ./cmd/migrate up
 status:   ; go run ./cmd/migrate status
+# sample catalog for local development (refuses APP_ENV=production)
+seed:     ; go run ./cmd/seed
 sqlc:     ; cd db && sqlc generate
 test:     ; go test -race -count=1 ./...
 # needs TENSEI_TEST_DB (see .env.example)
-test-int: ; go test -race -count=1 ./internal/platform/db/...
+test-int: ; go test -race -count=1 ./internal/platform/db/... ./internal/identity/... ./internal/playback/...
 lint:     ; test -z "$$(gofmt -l .)" && go vet ./... && cd web && npm run lint && npm run typecheck
 web:      ; cd web && npm run dev
 build:    ; for c in api worker migrate; do CGO_ENABLED=0 go build -o bin/tensei-$$c ./cmd/$$c; done

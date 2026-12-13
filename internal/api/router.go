@@ -29,6 +29,11 @@ type PingFunc func(ctx context.Context) error
 
 func (f PingFunc) Ping(ctx context.Context) error { return f(ctx) }
 
+// Module is a domain module that adds its routes under /api/v1.
+type Module interface {
+	Mount(r chi.Router)
+}
+
 type Deps struct {
 	Log         *slog.Logger
 	Auth        *auth.Manager
@@ -37,6 +42,8 @@ type Deps struct {
 	AppEnv      string
 	// Checks are run by /readyz, by name.
 	Checks map[string]Pinger
+	// Modules mount under /api/v1, in order.
+	Modules []Module
 }
 
 // NewRouter returns the root handler.
@@ -49,7 +56,7 @@ func NewRouter(d Deps) http.Handler {
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   d.CORSOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Authorization", "Content-Type", "X-Request-Id"},
+		AllowedHeaders:   []string{"Authorization", "Content-Type", "X-Request-Id", "X-Tensei-Device"},
 		AllowCredentials: true,
 		MaxAge:           600,
 	}))
@@ -69,7 +76,9 @@ func NewRouter(d Deps) http.Handler {
 				"env":     d.AppEnv,
 			})
 		})
-		// Modules mount here from phase 1 on (catalog, economy, auth...).
+		for _, m := range d.Modules {
+			m.Mount(r)
+		}
 	})
 
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {

@@ -24,6 +24,7 @@ type errorBody struct {
 type errorDetail struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	Details any    `json:"details,omitempty"`
 }
 
 // JSON writes v with the given status.
@@ -38,6 +39,12 @@ func JSON(w http.ResponseWriter, status int, v any) {
 // Error writes the standard error body. code is a stable machine-readable id.
 func Error(w http.ResponseWriter, status int, code, message string) {
 	JSON(w, status, errorBody{Error: errorDetail{Code: code, Message: message}})
+}
+
+// ErrorDetails is Error with extra machine-readable data under error.details
+// (for example the energy state behind a 402).
+func ErrorDetails(w http.ResponseWriter, status int, code, message string, details any) {
+	JSON(w, status, errorBody{Error: errorDetail{Code: code, Message: message, Details: details}})
 }
 
 // Decode reads a JSON body (at most MaxBody bytes, no unknown fields) into dst.
