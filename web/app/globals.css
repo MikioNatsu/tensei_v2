@@ -1,0 +1,45 @@
+/* Neon design tokens. Phase 1 builds the full system on top of these. */
+:root {
+  --bg: #07061a;
+  --bg-2: #120b2e;
+  --ink: #f3efff;
+  --muted: #a49cc9;
+  --neon-pink: #ff2e93;
+  --neon-cyan: #22e4ff;
+  --neon-violet: #8f5bff;
+  --neon-amber: #ffc53d;
+  --energy: #3dffa8;
+  --radius: 14px;
+  --glow-pink: 0 0 8px rgb(255 46 147 / 0.8), 0 0 24px rgb(255 46 147 / 0.45);
+  --glow-cyan: 0 0 8px rgb(34 228 255 / 0.8), 0 0 24px rgb(34 228 255 / 0.4);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
