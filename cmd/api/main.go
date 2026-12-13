@@ -17,6 +17,7 @@ import (
 	"github.com/MikioNatsu/tensei_v2/internal/catalog"
 	"github.com/MikioNatsu/tensei_v2/internal/economy"
 	"github.com/MikioNatsu/tensei_v2/internal/identity"
+	"github.com/MikioNatsu/tensei_v2/internal/payments"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/auth"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/buildinfo"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/config"
@@ -25,6 +26,7 @@ import (
 	"github.com/MikioNatsu/tensei_v2/internal/platform/ratelimit"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/redisx"
 	"github.com/MikioNatsu/tensei_v2/internal/playback"
+	"github.com/MikioNatsu/tensei_v2/internal/sponsor"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
 )
 
@@ -74,6 +76,11 @@ func run(cfg *config.Config, log *slog.Logger) error {
 		Pool: pool, Auth: authm, Settings: settings, OwnerTgIDs: cfg.OwnerTgIDs, IPHashSalt: cfg.IPHashSalt, Log: log,
 	}), auth.CookiesFor(cfg.SiteURL))
 	play := playback.NewHandlers(playback.NewService(playback.Options{Pool: pool, Settings: settings, Log: log}), ident.Viewer)
+	provider, sig := payments.ProviderFromConfig(cfg, log)
+	pay := payments.NewHandlers(payments.NewService(payments.Options{
+		Pool: pool, Settings: settings, Provider: provider, Log: log,
+	}), sig, cfg.SiteOrigins())
+	ads := sponsor.NewHandlers(sponsor.NewService(sponsor.Options{Pool: pool, Settings: settings, Log: log}), ident.Viewer)
 
 	handler := api.NewRouter(api.Deps{
 		Log:         log,
@@ -86,7 +93,7 @@ func run(cfg *config.Config, log *slog.Logger) error {
 			"postgres": api.PingFunc(pool.Ping),
 			"redis":    api.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
 		},
-		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), log), play},
+		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), log), play, pay, ads},
 	})
 
 	srv := &http.Server{

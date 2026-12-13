@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -35,10 +36,21 @@ type Config struct {
 	// OwnerTgIDs get the owner role on first login.
 	OwnerTgIDs []int64
 
-	S3 S3Config
+	S3    S3Config
+	InPay InPayConfig
 
 	ShutdownTimeout time.Duration
 }
+
+// InPayConfig is the InPay merchant account. Empty = so'm payments disabled.
+type InPayConfig struct {
+	MerchantID    string
+	MerchantToken string
+	WebhookSecret string
+	BaseURL       string
+}
+
+func (c InPayConfig) Configured() bool { return c.MerchantID != "" && c.MerchantToken != "" }
 
 type S3Config struct {
 	Endpoint        string
@@ -66,6 +78,12 @@ func Load() *Config {
 		BotUsername:     str("BOT_USERNAME", ""),
 		OwnerTgIDs:      ids(str("OWNER_TG_IDS", "")),
 		ShutdownTimeout: dur("SHUTDOWN_TIMEOUT", 15*time.Second),
+		InPay: InPayConfig{
+			MerchantID:    str("INPAY_MERCHANT_ID", ""),
+			MerchantToken: str("INPAY_MERCHANT_TOKEN", ""),
+			WebhookSecret: str("INPAY_WEBHOOK_SECRET", ""),
+			BaseURL:       str("INPAY_BASE_URL", ""),
+		},
 		S3: S3Config{
 			Endpoint:        str("S3_ENDPOINT", ""),
 			AccessKeyID:     str("S3_ACCESS_KEY", ""),
@@ -78,6 +96,19 @@ func Load() *Config {
 }
 
 func (c *Config) IsProduction() bool { return c.AppEnv == "production" }
+
+// SiteOrigins is SITE_URL followed by the other CORS origins: where a buyer
+// may be sent back after paying.
+func (c *Config) SiteOrigins() []string {
+	out := []string{c.SiteURL}
+	for _, o := range c.CORSOrigins {
+		o = strings.TrimRight(o, "/")
+		if o != "" && !slices.Contains(out, o) {
+			out = append(out, o)
+		}
+	}
+	return out
+}
 
 // devSecret is used outside production when JWT_SECRET is empty, so local runs work
 // without setup. Validate refuses it in production.

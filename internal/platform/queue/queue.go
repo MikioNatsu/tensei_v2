@@ -13,6 +13,10 @@ import (
 // Task types. Add new ones here, register handlers in cmd/worker.
 const (
 	TypeHeartbeat = "system:heartbeat"
+	// TypePaymentsSweep re-checks pending payments with the provider.
+	TypePaymentsSweep = "payments:sweep"
+	// TypeVIPBonus grants due monthly VIP crystals.
+	TypeVIPBonus = "subs:vip_bonus"
 )
 
 // Queues and their relative priority.
@@ -48,6 +52,15 @@ func NewServer(redisURL string, concurrency int) (*asynq.Server, error) {
 		return nil, fmt.Errorf("queue redis url: %w", err)
 	}
 	return asynq.NewServer(opt, asynq.Config{Concurrency: concurrency, Queues: Queues}), nil
+}
+
+// NewScheduler builds the periodic task scheduler (run by the worker).
+func NewScheduler(redisURL string) (*asynq.Scheduler, error) {
+	opt, err := asynq.ParseRedisURI(redisURL)
+	if err != nil {
+		return nil, fmt.Errorf("queue redis url: %w", err)
+	}
+	return asynq.NewScheduler(opt, nil), nil
 }
 
 // Decode unmarshals a task payload.

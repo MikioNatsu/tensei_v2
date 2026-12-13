@@ -6,17 +6,25 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/hibiken/asynq"
 
 	"github.com/MikioNatsu/tensei_v2/db"
+	"github.com/MikioNatsu/tensei_v2/internal/economy"
+	"github.com/MikioNatsu/tensei_v2/internal/payments"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/config"
 	pdb "github.com/MikioNatsu/tensei_v2/internal/platform/db"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/logx"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/queue"
+	"github.com/MikioNatsu/tensei_v2/internal/store"
 )
 
-const concurrency = 10
+const (
+	concurrency = 10
+	// settingsTTL is how long economy_config is cached.
+	settingsTTL = 30 * time.Second
+)
 
 func main() {
 	cfg := config.Load()
@@ -52,7 +60,34 @@ func run(cfg *config.Config, log *slog.Logger) error {
 		log.Debug("heartbeat")
 		return nil
 	})
-	// Job handlers are registered here as modules land (phase 1+).
+
+	settings := economy.NewSettings(store.New(pool), log, settingsTTL)
+	provider, _ := payments.ProviderFromConfig(cfg, log)
+	pay := payments.NewService(payments.Options{Pool: pool, Settings: settings, Provider: provider, Log: log})
+	mux.HandleFunc(queue.TypePaymentsSweep, func(ctx context.Context, _ *asynq.Task) error { return pay.Sweep(ctx) })
+	mux.HandleFunc(queue.TypeVIPBonus, func(ctx context.Context, _ *asynq.Task) error { return pay.GrantVIPBonuses(ctx) })
+
+	// Periodic jobs. Every worker registers them; Unique drops the duplicates
+	// and the jobs are idempotent anyway.
+	sched, err := queue.NewScheduler(cfg.RedisURL)
+	if err != nil {
+		return err
+	}
+	for _, p := range []struct {
+		spec, task string
+		every      time.Duration
+	}{
+		{"@every 1m", queue.TypePaymentsSweep, time.Minute},
+		{"@every 10m", queue.TypeVIPBonus, 10 * time.Minute},
+	} {
+		if _, err := sched.Register(p.spec, asynq.NewTask(p.task, nil), asynq.Unique(p.every-5*time.Second), asynq.MaxRetry(0)); err != nil {
+			return err
+		}
+	}
+	if err := sched.Start(); err != nil {
+		return err
+	}
+	defer sched.Shutdown()
 
 	log.Info("worker started", "concurrency", concurrency)
 	return srv.Run(mux) // handles SIGTERM/SIGINT itself

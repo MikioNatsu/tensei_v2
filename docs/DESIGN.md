@@ -142,6 +142,9 @@ No trial.
 Pay with InPay directly, or with Crystals.
 
 Rules:
+- A month is `subs.month_days` ⚙️ (30) days.
+- Premium/VIP open episodes for free: the unlock is recorded (via `subscription`, 0⚡) so views still count.
+- An early episode opened with 15💎 replaces the energy cost; it then stays open like any unlock.
 - Same tier again → extends the end date.
 - **Upgrade Premium → VIP**: remaining Premium days converted by value (`days × 19/39`) and added to the VIP period.
 - VIP → Premium (buying Premium while VIP): Premium time queued after VIP ends.
@@ -390,14 +393,14 @@ ab_assignments(viewer_key, experiment, variant)
 
 ```
 Auth      POST /auth/telegram · POST /auth/logout · GET /me · POST /guest
-Economy   GET /me/wallet · POST /energy/refill {neon|crystal} · GET /ledger
-Unlock    POST /episodes/{id}/unlock → {via, expires_at, spent, energy} (402 not_enough_energy) · GET /episodes/{id}/access
+Economy   GET /me/wallet · POST /energy/refill {kind: neon|crystal|crystal_full} · GET /me/ledger?before&limit
+Unlock    POST /episodes/{id}/unlock {pay?: crystal} → {via, expires_at, spent, energy} (402 not_enough_energy) · GET /episodes/{id}/access
           GET /episodes/{id}/stream (signed HLS) · GET /anime/{id}/unlocks (viewer's open numbers)
-Subs      GET /plans · POST /subscribe {plan, period, pay:inpay|crystal} · POST /crystals/checkout
-Payments  POST /payments/inpay/webhook
+Subs      GET /plans · POST /subscribe {tier, months, pay:inpay|crystal, return_to} · POST /crystals/checkout {pack, return_to}
+Payments  GET /payments/{id} (polls InPay while pending) · POST /payments/inpay/webhook
 Progress  POST /watch/progress → {newly_completed} · GET /me/continue · GET /me/progress (xp, level, rank)
 Quests    GET /quests · POST /quests/{id}/claim · POST /streak/claim · POST /city/visit {building}
-Sponsor   POST /sponsor/start → token · POST /sponsor/finish {token}
+Sponsor   POST /sponsor/start → token · POST /sponsor/finish {token} · POST /sponsor/click {token}
 Avatar    GET /items · GET /shop · POST /shop/buy · PUT /me/avatar
 Catalog   GET /genres · /anime?genre&kind&status&year&q&sort&page&limit · /anime/{slug} · /episodes/latest · /schedule · /news
           (catalog responses are viewer-independent and cacheable; per-viewer state comes from the Unlock routes)

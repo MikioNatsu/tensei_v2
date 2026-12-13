@@ -131,14 +131,18 @@ func (h *Handlers) logout(w http.ResponseWriter, _ *http.Request) {
 type Me struct {
 	User   *PublicUser    `json:"user"`
 	Guest  bool           `json:"guest"`
-	Tier   string         `json:"tier"`
+	Tier   economy.Tier   `json:"tier"`
 	Energy *economy.State `json:"energy"`
+	// Signed-in users only.
+	Wallet       *economy.Balances `json:"wallet,omitempty"`
+	Subscription *economy.Status   `json:"subscription,omitempty"`
 }
 
 func (h *Handlers) me(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	cfg := h.svc.settings.Get(ctx)
-	out := Me{Guest: true, Tier: "free"}
+	w.Header().Set("Cache-Control", "private, no-store")
+	out := Me{Guest: true, Tier: economy.TierFree}
 	owner, err := h.Viewer(w, r, false)
 	if err != nil {
 		h.internal(w, err)
@@ -154,6 +158,17 @@ func (h *Handlers) me(w http.ResponseWriter, r *http.Request) {
 		}
 		pu := publicUser(u)
 		out.User, out.Guest = &pu, false
+		bal, err := economy.GetBalances(ctx, h.svc.q, owner.UserID)
+		if err != nil {
+			h.internal(w, err)
+			return
+		}
+		sub, err := economy.UserStatus(ctx, h.svc.q, owner.UserID, h.svc.now())
+		if err != nil {
+			h.internal(w, err)
+			return
+		}
+		out.Wallet, out.Subscription, out.Tier = &bal, &sub, sub.Tier
 	}
 	if owner.Valid() {
 		st, err := economy.EnergyState(ctx, h.svc.q, cfg, owner, h.svc.now())
@@ -183,7 +198,7 @@ func (h *Handlers) guest(w http.ResponseWriter, r *http.Request) {
 		h.internal(w, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, Me{Guest: true, Tier: "free", Energy: &st})
+	httpx.JSON(w, http.StatusOK, Me{Guest: true, Tier: economy.TierFree, Energy: &st})
 }
 
 func (h *Handlers) internal(w http.ResponseWriter, err error) {
