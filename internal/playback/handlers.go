@@ -2,6 +2,7 @@ package playback
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -111,7 +112,16 @@ func (h *Handlers) unlock(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, err)
 		return
 	}
-	u, err := h.svc.Unlock(r.Context(), o, e)
+	var req struct {
+		Pay string `json:"pay"`
+	}
+	if r.ContentLength != 0 {
+		if err := httpx.Decode(w, r, &req); err != nil && !errors.Is(err, io.EOF) {
+			httpx.Error(w, http.StatusBadRequest, "bad_request", "Invalid unlock payload.")
+			return
+		}
+	}
+	u, err := h.svc.Unlock(r.Context(), o, e, req.Pay)
 	if err != nil {
 		h.fail(w, err)
 		return
@@ -176,10 +186,16 @@ func (h *Handlers) continueWatching(w http.ResponseWriter, r *http.Request) {
 // fail maps service errors to responses.
 func (h *Handlers) fail(w http.ResponseWriter, err error) {
 	var short *economy.NotEnoughEnergy
+	var funds *economy.NotEnoughFunds
 	switch {
 	case errors.As(err, &short):
 		httpx.ErrorDetails(w, http.StatusPaymentRequired, "not_enough_energy", "Not enough energy.",
 			map[string]any{"need": short.Need, "energy": short.State})
+	case errors.As(err, &funds):
+		httpx.ErrorDetails(w, http.StatusPaymentRequired, "not_enough_crystals", "Not enough crystals.",
+			map[string]any{"need": funds.Need, "have": funds.Have})
+	case errors.Is(err, ErrLoginRequired):
+		httpx.Error(w, http.StatusUnauthorized, "login_required", "Sign in to pay with crystals.")
 	case errors.Is(err, ErrNotFound):
 		httpx.Error(w, http.StatusNotFound, "episode_not_found", "Episode not found.")
 	case errors.Is(err, ErrVIPOnly):

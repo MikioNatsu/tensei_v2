@@ -55,3 +55,8 @@ FROM anime a JOIN fandubs f ON f.slug = 'neon-voice'
 CROSS JOIN LATERAL generate_series(1, 4) n
 WHERE a.slug = 'neon-ronin'
 ON CONFLICT ON CONSTRAINT episodes_unique_number DO NOTHING;
+
+-- A sponsor clip (the same public test stream, rewarded after 20 seconds).
+INSERT INTO sponsor_clips (title, video_url, link_url, duration_seconds, daily_cap)
+SELECT 'Neon Cola', 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', 'https://example.com/neon-cola', 20, 0
+WHERE NOT EXISTS (SELECT 1 FROM sponsor_clips WHERE title = 'Neon Cola');

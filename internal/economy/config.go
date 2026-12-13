@@ -28,6 +28,55 @@ type Config struct {
 	SignupBonus        int
 	EarlyHours         int // VIP-only window for new episodes
 	CompletePercent    int // watched share that counts as completed
+
+	// Phase 2: money.
+	CrystalPacks        []CrystalPack
+	SubPricesSom        Prices // tier -> months -> so'm
+	SubPricesCrystal    Prices // tier -> months -> crystals
+	MonthDays           int    // days in one subscription month
+	EarlyUnlockCrystals int    // crystals for a non-VIP to open an early episode
+	VIPMonthlyCrystals  int
+	NeonRefill          NeonRefill
+	CrystalRefill       CrystalRefill
+	Sponsor             SponsorRule
+	PendingHours        int // unpaid orders expire after this
+}
+
+// CrystalPack is a crystal bundle sold for so'm.
+type CrystalPack struct {
+	Key      string `json:"key"`
+	Crystals int    `json:"crystals"`
+	Som      int64  `json:"som"`
+}
+
+// Prices maps tier -> months -> price.
+type Prices map[Tier]map[int]int64
+
+// Price returns the price of months of tier, ok=false when not sold.
+func (p Prices) Price(t Tier, months int) (int64, bool) {
+	v, ok := p[t][months]
+	return v, ok && v > 0
+}
+
+// NeonRefill sells energy for Neon, a few times per day.
+type NeonRefill struct {
+	Amount int `json:"amount"`
+	Price  int `json:"price"`
+	Daily  int `json:"daily"`
+}
+
+// CrystalRefill sells +Amount energy for Price, or a full bar for FullPrice.
+type CrystalRefill struct {
+	Amount    int `json:"amount"`
+	Price     int `json:"price"`
+	FullPrice int `json:"full_price"`
+}
+
+// SponsorRule is the energy reward for a sponsor clip.
+type SponsorRule struct {
+	Reward     int `json:"reward"`
+	Daily      int `json:"daily"`
+	MinSeconds int `json:"min_seconds"`
 }
 
 // Defaults mirror the seed rows in db/migrations/000002_economy.up.sql.
@@ -43,6 +92,26 @@ var Defaults = Config{
 	SignupBonus:        3,
 	EarlyHours:         12,
 	CompletePercent:    70,
+
+	CrystalPacks: []CrystalPack{
+		{Key: "c30", Crystals: 30, Som: 3000}, {Key: "c100", Crystals: 100, Som: 10000},
+		{Key: "c520", Crystals: 520, Som: 50000}, {Key: "c1100", Crystals: 1100, Som: 100000},
+	},
+	SubPricesSom: Prices{
+		TierPremium: {1: 19000, 3: 51000, 6: 91000, 12: 159000},
+		TierVIP:     {1: 39000, 3: 105000, 6: 187000, 12: 327000},
+	},
+	SubPricesCrystal: Prices{
+		TierPremium: {1: 190, 3: 510, 6: 910, 12: 1590},
+		TierVIP:     {1: 390, 3: 1050, 6: 1870, 12: 3270},
+	},
+	MonthDays:           30,
+	EarlyUnlockCrystals: 15,
+	VIPMonthlyCrystals:  100,
+	NeonRefill:          NeonRefill{Amount: 3, Price: 150, Daily: 2},
+	CrystalRefill:       CrystalRefill{Amount: 3, Price: 15, FullPrice: 25},
+	Sponsor:             SponsorRule{Reward: 3, Daily: 2, MinSeconds: 15},
+	PendingHours:        24,
 }
 
 // Parse builds a Config from economy_config rows. Missing or invalid keys keep
@@ -88,6 +157,12 @@ func Parse(rows map[string]json.RawMessage) (cfg Config, problems []string) {
 	} else {
 		problems = append(problems, "energy.level_bonus: missing")
 	}
+	posInt("subs.month_days", &cfg.MonthDays)
+	posInt("subs.early_unlock_crystals", &cfg.EarlyUnlockCrystals)
+	posInt("subs.vip_monthly_crystals", &cfg.VIPMonthlyCrystals)
+	posInt("payments.pending_hours", &cfg.PendingHours)
+	parseMoney(rows, &cfg, &problems)
+
 	if cfg.CompletePercent > 100 {
 		problems = append(problems, "watch.complete_percent: above 100")
 		cfg.CompletePercent = Defaults.CompletePercent
@@ -161,4 +236,69 @@ func (c Config) MaxForUser(bonus int) int {
 		bonus = 0
 	}
 	return c.MaxUser + bonus
+}
+
+// object decodes rows[key] into dst when valid(dst) holds; otherwise the
+// default stays and the problem is reported.
+func object[T any](rows map[string]json.RawMessage, key string, dst *T, valid func(T) bool, problems *[]string) {
+	raw, ok := rows[key]
+	if !ok {
+		*problems = append(*problems, key+": missing")
+		return
+	}
+	var v T
+	if err := json.Unmarshal(raw, &v); err != nil || !valid(v) {
+		*problems = append(*problems, fmt.Sprintf("%s: invalid %s", key, raw))
+		return
+	}
+	*dst = v
+}
+
+func parseMoney(rows map[string]json.RawMessage, cfg *Config, problems *[]string) {
+	object(rows, "crystal.packs", &cfg.CrystalPacks, func(ps []CrystalPack) bool {
+		seen := map[string]bool{}
+		for _, p := range ps {
+			if p.Key == "" || seen[p.Key] || p.Crystals <= 0 || p.Som <= 0 {
+				return false
+			}
+			seen[p.Key] = true
+		}
+		return len(ps) > 0
+	}, problems)
+	validPrices := func(p Prices) bool {
+		for t, byMonths := range p {
+			if t != TierPremium && t != TierVIP {
+				return false
+			}
+			for m, v := range byMonths {
+				if m <= 0 || v <= 0 {
+					return false
+				}
+			}
+		}
+		_, prem := p.Price(TierPremium, 1)
+		_, vip := p.Price(TierVIP, 1)
+		return prem && vip // the 1-month prices set the upgrade rate
+	}
+	object(rows, "subs.prices_som", &cfg.SubPricesSom, validPrices, problems)
+	object(rows, "subs.prices_crystal", &cfg.SubPricesCrystal, validPrices, problems)
+	object(rows, "energy.neon_refill", &cfg.NeonRefill, func(r NeonRefill) bool {
+		return r.Amount > 0 && r.Price > 0 && r.Daily >= 0
+	}, problems)
+	object(rows, "energy.crystal_refill", &cfg.CrystalRefill, func(r CrystalRefill) bool {
+		return r.Amount > 0 && r.Price > 0 && r.FullPrice > 0
+	}, problems)
+	object(rows, "energy.sponsor", &cfg.Sponsor, func(r SponsorRule) bool {
+		return r.Reward > 0 && r.Daily >= 0 && r.MinSeconds > 0
+	}, problems)
+}
+
+// Pack finds a crystal pack by key.
+func (c Config) Pack(key string) (CrystalPack, bool) {
+	for _, p := range c.CrystalPacks {
+		if p.Key == key {
+			return p, true
+		}
+	}
+	return CrystalPack{}, false
 }

@@ -148,6 +148,66 @@ type Ledger struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
+type Payment struct {
+	ID              int64           `json:"id"`
+	UserID          int64           `json:"user_id"`
+	Provider        string          `json:"provider"`
+	Kind            string          `json:"kind"`
+	PlanKey         string          `json:"plan_key"`
+	AmountSom       int64           `json:"amount_som"`
+	Crystals        int32           `json:"crystals"`
+	Tier            string          `json:"tier"`
+	Months          int32           `json:"months"`
+	Status          string          `json:"status"`
+	OrderID         string          `json:"order_id"`
+	ExtID           string          `json:"ext_id"`
+	PayUrl          string          `json:"pay_url"`
+	ProviderPayload json.RawMessage `json:"provider_payload"`
+	PaidAt          *time.Time      `json:"paid_at"`
+	CreatedAt       time.Time       `json:"created_at"`
+	UpdatedAt       time.Time       `json:"updated_at"`
+}
+
+type SponsorClip struct {
+	ID                int64      `json:"id"`
+	Title             string     `json:"title"`
+	VideoUrl          string     `json:"video_url"`
+	LinkUrl           string     `json:"link_url"`
+	DurationSeconds   int32      `json:"duration_seconds"`
+	DailyCap          int32      `json:"daily_cap"`
+	ImpressionsTarget int32      `json:"impressions_target"`
+	StartsAt          time.Time  `json:"starts_at"`
+	EndsAt            *time.Time `json:"ends_at"`
+	Active            bool       `json:"active"`
+	CreatedAt         time.Time  `json:"created_at"`
+}
+
+type SponsorView struct {
+	ID             int64      `json:"id"`
+	ClipID         int64      `json:"clip_id"`
+	UserID         *int64     `json:"user_id"`
+	GuestClusterID *int64     `json:"guest_cluster_id"`
+	Token          string     `json:"token"`
+	StartedAt      time.Time  `json:"started_at"`
+	CreditedAt     *time.Time `json:"credited_at"`
+	ClickedAt      *time.Time `json:"clicked_at"`
+}
+
+type Subscription struct {
+	ID               int64     `json:"id"`
+	UserID           int64     `json:"user_id"`
+	Tier             string    `json:"tier"`
+	Days             int32     `json:"days"`
+	StartsAt         time.Time `json:"starts_at"`
+	EndsAt           time.Time `json:"ends_at"`
+	ConvertedSeconds int64     `json:"converted_seconds"`
+	Source           string    `json:"source"`
+	PaymentID        *int64    `json:"payment_id"`
+	PriceCrystals    int32     `json:"price_crystals"`
+	ActorID          *int64    `json:"actor_id"`
+	CreatedAt        time.Time `json:"created_at"`
+}
+
 type User struct {
 	ID         int64      `json:"id"`
 	TgID       int64      `json:"tg_id"`
@@ -165,6 +225,14 @@ type User struct {
 	LastSeenAt *time.Time `json:"last_seen_at"`
 	BannedAt   *time.Time `json:"banned_at"`
 	BanReason  string     `json:"ban_reason"`
+}
+
+type UserTier struct {
+	UserID         int64      `json:"user_id"`
+	PremiumUntil   *time.Time `json:"premium_until"`
+	VipUntil       *time.Time `json:"vip_until"`
+	VipBonusNextAt *time.Time `json:"vip_bonus_next_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
 type Wallet struct {

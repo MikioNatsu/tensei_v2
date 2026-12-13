@@ -6,37 +6,64 @@ package store
 
 import (
 	"context"
+	"time"
 )
 
 type Querier interface {
 	ActiveGuestUnlock(ctx context.Context, arg ActiveGuestUnlockParams) (EpisodeUnlock, error)
 	ActiveUserUnlock(ctx context.Context, arg ActiveUserUnlockParams) (EpisodeUnlock, error)
+	// Changes crystals by delta; no row when the balance would go below zero.
+	AddWalletCrystals(ctx context.Context, arg AddWalletCrystalsParams) (int64, error)
+	// Changes neon by delta; no row when the balance would go below zero.
+	AddWalletNeon(ctx context.Context, arg AddWalletNeonParams) (int64, error)
 	// Links a guest cluster to the user who signed in from it (first sign-in wins).
 	ClaimCluster(ctx context.Context, arg ClaimClusterParams) error
+	ClickSponsorView(ctx context.Context, token string) (int64, error)
 	// Latest progress per anime, most recently watched first.
 	ContinueWatching(ctx context.Context, arg ContinueWatchingParams) ([]ContinueWatchingRow, error)
+	// How many entries of one reason a user got since a time (daily limits).
+	CountLedgerSince(ctx context.Context, arg CountLedgerSinceParams) (int64, error)
+	// Credited clips of one owner since a time (the daily limit).
+	CountSponsorCredits(ctx context.Context, arg CountSponsorCreditsParams) (int64, error)
 	CreateCluster(ctx context.Context, arg CreateClusterParams) (GuestCluster, error)
 	CreateGuest(ctx context.Context, arg CreateGuestParams) error
+	CreditSponsorView(ctx context.Context, arg CreditSponsorViewParams) error
+	// Users whose next monthly VIP crystal grant is due while VIP covers it.
+	DueVIPBonuses(ctx context.Context, arg DueVIPBonusesParams) ([]int64, error)
+	EnsureUserTier(ctx context.Context, userID int64) error
 	EnsureWallet(ctx context.Context, arg EnsureWalletParams) error
+	// Pending orders older than the cutoff (or never sent to the provider) give up.
+	ExpirePayments(ctx context.Context, before time.Time) (int64, error)
 	FindClusterByFingerprint(ctx context.Context, fpHash string) (int64, error)
 	FindClusterByIPAndUA(ctx context.Context, arg FindClusterByIPAndUAParams) (int64, error)
+	// The webhook may name our order id or the provider's.
+	FindPaymentByOrder(ctx context.Context, arg FindPaymentByOrderParams) (Payment, error)
 	GetAnimeBySlug(ctx context.Context, slug string) (Anime, error)
 	GetAnimeGenres(ctx context.Context, animeID int64) ([]Genre, error)
 	GetCluster(ctx context.Context, id int64) (GuestCluster, error)
 	GetClusterForUpdate(ctx context.Context, id int64) (GuestCluster, error)
 	GetEpisode(ctx context.Context, id int64) (GetEpisodeRow, error)
 	GetGuest(ctx context.Context, key string) (Guest, error)
+	GetPayment(ctx context.Context, id int64) (Payment, error)
+	GetPaymentForUpdate(ctx context.Context, id int64) (Payment, error)
 	GetProgress(ctx context.Context, arg GetProgressParams) (WatchProgress, error)
+	GetSponsorClip(ctx context.Context, id int64) (SponsorClip, error)
+	GetSponsorViewForUpdate(ctx context.Context, token string) (GetSponsorViewForUpdateRow, error)
 	GetUser(ctx context.Context, id int64) (User, error)
 	GetUserByTgID(ctx context.Context, tgID int64) (User, error)
 	// Current role and whether the account may act (not banned).
 	GetUserRole(ctx context.Context, id int64) (GetUserRoleRow, error)
+	GetUserTier(ctx context.Context, userID int64) (UserTier, error)
+	GetUserTierForUpdate(ctx context.Context, userID int64) (UserTier, error)
 	GetWallet(ctx context.Context, userID int64) (Wallet, error)
 	GetWalletForUpdate(ctx context.Context, userID int64) (Wallet, error)
 	IncrementAnimeViews(ctx context.Context, id int64) error
 	InsertAudit(ctx context.Context, arg InsertAuditParams) error
 	// Returns no row when idem_key was already used (the entry was applied before).
 	InsertLedger(ctx context.Context, arg InsertLedgerParams) (int64, error)
+	InsertPayment(ctx context.Context, arg InsertPaymentParams) (Payment, error)
+	InsertSponsorView(ctx context.Context, arg InsertSponsorViewParams) (SponsorView, error)
+	InsertSubscription(ctx context.Context, arg InsertSubscriptionParams) (Subscription, error)
 	InsertUnlock(ctx context.Context, arg InsertUnlockParams) (EpisodeUnlock, error)
 	// Newest published episodes for the home page, one row per anime+number
 	// (the first dub released), newest first.
@@ -50,13 +77,22 @@ type Querier interface {
 	ListAnimeEpisodes(ctx context.Context, animeID int64) ([]ListAnimeEpisodesRow, error)
 	ListEconomyConfig(ctx context.Context) ([]EconomyConfig, error)
 	ListGenres(ctx context.Context) ([]Genre, error)
+	// A user's ledger, newest first; before_id = 0 starts from the newest.
+	ListLedger(ctx context.Context, arg ListLedgerParams) ([]ListLedgerRow, error)
 	// The next published episode number after n (any dub), preferring the same dub.
 	NextEpisodeNumber(ctx context.Context, arg NextEpisodeNumberParams) (int64, error)
+	// Pending orders to re-check with the provider, oldest first.
+	PendingPayments(ctx context.Context, arg PendingPaymentsParams) ([]Payment, error)
+	// A clip that is live and under its caps, the least shown today first.
+	PickSponsorClip(ctx context.Context, arg PickSponsorClipParams) (SponsorClip, error)
 	SetClusterEnergy(ctx context.Context, arg SetClusterEnergyParams) error
 	// Changes one known key and logs old/new values. No row = unknown key.
 	SetEconomyConfig(ctx context.Context, arg SetEconomyConfigParams) (int64, error)
+	SetPaymentInvoice(ctx context.Context, arg SetPaymentInvoiceParams) error
 	SetUserRole(ctx context.Context, arg SetUserRoleParams) error
+	SetUserTier(ctx context.Context, arg SetUserTierParams) error
 	SetWalletEnergy(ctx context.Context, arg SetWalletEnergyParams) error
+	SettlePayment(ctx context.Context, arg SettlePaymentParams) error
 	TouchGuest(ctx context.Context, arg TouchGuestParams) error
 	UpsertProgress(ctx context.Context, arg UpsertProgressParams) (UpsertProgressRow, error)
 	// Creates the user on first Telegram login, refreshes profile fields afterwards.

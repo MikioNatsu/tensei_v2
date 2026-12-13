@@ -27,14 +27,11 @@ var (
 	ErrLocked = errors.New("episode locked")
 )
 
-// Tier is the viewer's subscription tier. Until phase 2 everyone is TierFree.
-type Tier string
+// ErrLoginRequired: paying with crystals needs a signed-in user.
+var ErrLoginRequired = errors.New("login required")
 
-const (
-	TierFree    Tier = "free"
-	TierPremium Tier = "premium"
-	TierVIP     Tier = "vip"
-)
+// PayCrystal asks Unlock to open an early episode with crystals.
+const PayCrystal = "crystal"
 
 type Service struct {
 	pool     *pgxpool.Pool
@@ -42,8 +39,8 @@ type Service struct {
 	settings *economy.Settings
 	log      *slog.Logger
 	now      func() time.Time
-	// tierOf resolves the viewer's tier; phase 2 plugs subscriptions in here.
-	tierOf func(ctx context.Context, o economy.Owner) Tier
+	// tierOf resolves the viewer's tier (tests may override it).
+	tierOf func(ctx context.Context, o economy.Owner) (economy.Tier, error)
 }
 
 type Options struct {
@@ -51,7 +48,7 @@ type Options struct {
 	Settings *economy.Settings
 	Log      *slog.Logger
 	Now      func() time.Time
-	TierOf   func(ctx context.Context, o economy.Owner) Tier
+	TierOf   func(ctx context.Context, o economy.Owner) (economy.Tier, error)
 }
 
 func NewService(o Options) *Service {
@@ -60,7 +57,9 @@ func NewService(o Options) *Service {
 		s.now = time.Now
 	}
 	if s.tierOf == nil {
-		s.tierOf = func(context.Context, economy.Owner) Tier { return TierFree }
+		s.tierOf = func(ctx context.Context, o economy.Owner) (economy.Tier, error) {
+			return economy.OwnerTier(ctx, s.q, o, s.now())
+		}
 	}
 	return s
 }
@@ -74,24 +73,23 @@ func (s *Service) Episode(ctx context.Context, id int64) (store.GetEpisodeRow, e
 	return e, err
 }
 
-// gate returns ErrVIPOnly or ErrEarly when the tier may not watch e at now.
-func gate(e store.GetEpisodeRow, tier Tier, now time.Time) error {
-	if e.AccessTier == "vip" && tier != TierVIP {
-		return ErrVIPOnly
-	}
-	if e.EarlyUntil != nil && now.Before(*e.EarlyUntil) && tier != TierVIP {
-		return ErrEarly
-	}
-	return nil
+func vipOnly(e store.GetEpisodeRow, tier economy.Tier) bool {
+	return e.AccessTier == "vip" && tier != economy.TierVIP
+}
+
+func early(e store.GetEpisodeRow, tier economy.Tier, now time.Time) bool {
+	return e.EarlyUntil != nil && now.Before(*e.EarlyUntil) && tier != economy.TierVIP
 }
 
 // Unlock is an open episode window.
 type Unlock struct {
 	Via       string        `json:"via"`
 	ExpiresAt time.Time     `json:"expires_at"`
-	Spent     int           `json:"spent"`   // energy spent by this call (0 if it was already open)
+	Spent     int           `json:"spent"`   // energy or crystals spent by this call (0 if it was already open)
 	Already   bool          `json:"already"` // it was already unlocked
 	Energy    economy.State `json:"energy"`
+	// Crystals left after a crystal unlock.
+	Crystals *int64 `json:"crystals,omitempty"`
 }
 
 func (s *Service) activeUnlock(ctx context.Context, q *store.Queries, o economy.Owner, animeID int64, number int32, now time.Time) (store.EpisodeUnlock, error) {
@@ -101,18 +99,23 @@ func (s *Service) activeUnlock(ctx context.Context, q *store.Queries, o economy.
 	return q.ActiveGuestUnlock(ctx, store.ActiveGuestUnlockParams{GuestClusterID: &o.ClusterID, AnimeID: animeID, Number: number, Now: now})
 }
 
-// Unlock opens episode e for o, spending energy unless it is already open.
-// The unlock covers the episode number, so every dub of it opens.
-// Insufficient energy returns *economy.NotEnoughEnergy.
-func (s *Service) Unlock(ctx context.Context, o economy.Owner, e store.GetEpisodeRow) (Unlock, error) {
+// Unlock opens episode e for o. The unlock covers the episode number, so
+// every dub of it opens. How it is paid:
+//   - Premium/VIP: free (via subscription).
+//   - an early episode for a non-VIP: crystals, only with pay = PayCrystal.
+//   - otherwise energy; short energy returns *economy.NotEnoughEnergy.
+func (s *Service) Unlock(ctx context.Context, o economy.Owner, e store.GetEpisodeRow, pay string) (Unlock, error) {
 	cfg := s.settings.Get(ctx)
 	now := s.now()
-	tier := s.tierOf(ctx, o)
-	if err := gate(e, tier, now); err != nil {
+	tier, err := s.tierOf(ctx, o)
+	if err != nil {
 		return Unlock{}, err
 	}
+	if vipOnly(e, tier) {
+		return Unlock{}, ErrVIPOnly
+	}
 	var out Unlock
-	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err = db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		if err := economy.Lock(ctx, q, o); err != nil {
 			return err
@@ -126,15 +129,45 @@ func (s *Service) Unlock(ctx context.Context, o economy.Owner, e store.GetEpisod
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		st, err := economy.SpendEnergy(ctx, q, cfg, o, cfg.EpisodeCost, now, economy.Entry{
-			Reason: "episode_unlock", RefType: "episode", RefID: strconv.FormatInt(e.ID, 10),
-		})
-		if err != nil {
-			return err
+		ref := strconv.FormatInt(e.ID, 10)
+		via, cost := "energy", cfg.EpisodeCost
+		switch {
+		case early(e, tier, now):
+			if pay != PayCrystal {
+				return ErrEarly
+			}
+			if !o.IsUser() {
+				return ErrLoginRequired
+			}
+			via, cost = "crystal", cfg.EarlyUnlockCrystals
+			left, err := economy.Change(ctx, q, o.UserID, economy.Crystals, -int64(cost), economy.Entry{
+				Reason: "early_unlock", RefType: "episode", RefID: ref,
+			})
+			if err != nil {
+				return err
+			}
+			out.Crystals = &left
+			out.Energy, err = economy.EnergyState(ctx, q, cfg, o, now)
+			if err != nil {
+				return err
+			}
+		case tier.Unlimited():
+			via, cost = "subscription", 0
+			out.Energy, err = economy.EnergyState(ctx, q, cfg, o, now)
+			if err != nil {
+				return err
+			}
+		default:
+			out.Energy, err = economy.SpendEnergy(ctx, q, cfg, o, cost, now, economy.Entry{
+				Reason: "episode_unlock", RefType: "episode", RefID: ref,
+			})
+			if err != nil {
+				return err
+			}
 		}
 		u, err = q.InsertUnlock(ctx, store.InsertUnlockParams{
 			UserID: ptrIf(o.UserID), GuestClusterID: ptrIf(o.ClusterID), AnimeID: e.AnimeID, Number: e.Number,
-			Via: "energy", Cost: int32(cfg.EpisodeCost), UnlockedAt: now, ExpiresAt: now.Add(cfg.UnlockFor),
+			Via: via, Cost: int32(cost), UnlockedAt: now, ExpiresAt: now.Add(cfg.UnlockFor),
 		})
 		if err != nil {
 			return err
@@ -142,7 +175,7 @@ func (s *Service) Unlock(ctx context.Context, o economy.Owner, e store.GetEpisod
 		if err := q.IncrementAnimeViews(ctx, e.AnimeID); err != nil {
 			return err
 		}
-		out = Unlock{Via: u.Via, ExpiresAt: u.ExpiresAt, Spent: cfg.EpisodeCost, Energy: st}
+		out.Via, out.ExpiresAt, out.Spent = u.Via, u.ExpiresAt, cost
 		return nil
 	})
 	return out, err
@@ -152,31 +185,41 @@ func (s *Service) Unlock(ctx context.Context, o economy.Owner, e store.GetEpisod
 type Access struct {
 	State     string     `json:"state"` // open | locked | early | vip_only
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
-	Cost      int        `json:"cost"`
+	// Cost is the energy to unlock a locked episode; 0 means free (subscribers).
+	Cost int `json:"cost"`
+	// Crystals opens an early episode for a non-VIP.
+	Crystals int `json:"crystals,omitempty"`
 }
 
 // Check reports o's access to e without changing anything. A zero owner (a
-// visitor with no guest yet) sees "locked".
+// visitor with no guest yet) sees "locked". An episode unlocked earlier stays
+// open even inside its early window (it was paid with crystals).
 func (s *Service) Check(ctx context.Context, o economy.Owner, e store.GetEpisodeRow) (Access, error) {
 	cfg := s.settings.Get(ctx)
 	now := s.now()
-	switch err := gate(e, s.tierOf(ctx, o), now); {
-	case errors.Is(err, ErrVIPOnly):
-		return Access{State: "vip_only"}, nil
-	case errors.Is(err, ErrEarly):
-		return Access{State: "early", ExpiresAt: e.EarlyUntil}, nil
-	}
-	if !o.Valid() {
-		return Access{State: "locked", Cost: cfg.EpisodeCost}, nil
-	}
-	u, err := s.activeUnlock(ctx, s.q, o, e.AnimeID, e.Number, now)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Access{State: "locked", Cost: cfg.EpisodeCost}, nil
-	}
+	tier, err := s.tierOf(ctx, o)
 	if err != nil {
 		return Access{}, err
 	}
-	return Access{State: "open", ExpiresAt: &u.ExpiresAt}, nil
+	if vipOnly(e, tier) {
+		return Access{State: "vip_only"}, nil
+	}
+	if o.Valid() {
+		u, err := s.activeUnlock(ctx, s.q, o, e.AnimeID, e.Number, now)
+		if err == nil {
+			return Access{State: "open", ExpiresAt: &u.ExpiresAt}, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return Access{}, err
+		}
+	}
+	if early(e, tier, now) {
+		return Access{State: "early", ExpiresAt: e.EarlyUntil, Crystals: cfg.EarlyUnlockCrystals}, nil
+	}
+	if tier.Unlimited() {
+		return Access{State: "locked", Cost: 0}, nil
+	}
+	return Access{State: "locked", Cost: cfg.EpisodeCost}, nil
 }
 
 // OpenNumbers lists the episode numbers of an anime o has unlocked right now.

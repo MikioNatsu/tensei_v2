@@ -45,3 +45,28 @@ RETURNING id;
 
 -- name: LedgerExists :one
 SELECT EXISTS (SELECT 1 FROM ledger WHERE idem_key = $1);
+
+-- name: AddWalletNeon :one
+-- Changes neon by delta; no row when the balance would go below zero.
+UPDATE wallets SET neon = neon + @delta, updated_at = now()
+WHERE user_id = @user_id AND neon + @delta >= 0
+RETURNING neon;
+
+-- name: AddWalletCrystals :one
+-- Changes crystals by delta; no row when the balance would go below zero.
+UPDATE wallets SET crystals = crystals + @delta, updated_at = now()
+WHERE user_id = @user_id AND crystals + @delta >= 0
+RETURNING crystals;
+
+-- name: CountLedgerSince :one
+-- How many entries of one reason a user got since a time (daily limits).
+SELECT count(*) FROM ledger
+WHERE user_id = @user_id AND currency = @currency AND reason = @reason AND created_at >= @since;
+
+-- name: ListLedger :many
+-- A user's ledger, newest first; before_id = 0 starts from the newest.
+SELECT id, currency, delta, balance_after, reason, ref_type, ref_id, created_at
+FROM ledger
+WHERE user_id = @user_id AND (@before_id::bigint = 0 OR id < @before_id::bigint)
+ORDER BY id DESC
+LIMIT @lim;

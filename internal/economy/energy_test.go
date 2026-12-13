@@ -2,6 +2,7 @@ package economy
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 )
@@ -117,7 +118,7 @@ func TestParseConfig(t *testing.T) {
 	if cfg.MaxUser != 10 || cfg.RegenEvery != time.Hour || cfg.UnlockFor != 24*time.Hour {
 		t.Fatalf("parsed %+v", cfg)
 	}
-	if cfg.SignupBonus != Defaults.SignupBonus || len(problems) != 1 {
+	if cfg.SignupBonus != Defaults.SignupBonus || !hasProblem(problems, "energy.signup_bonus") {
 		t.Fatalf("invalid key handling: %d %v", cfg.SignupBonus, problems)
 	}
 	if cfg.MaxForUser(9) != 15 || cfg.MaxForUser(2) != 12 {
@@ -125,5 +126,38 @@ func TestParseConfig(t *testing.T) {
 	}
 	if _, problems := Parse(nil); len(problems) == 0 {
 		t.Fatal("empty config must report problems")
+	}
+}
+
+func hasProblem(problems []string, key string) bool {
+	for _, p := range problems {
+		if strings.HasPrefix(p, key+":") {
+			return true
+		}
+	}
+	return false
+}
+
+func TestParseMoneyConfig(t *testing.T) {
+	cfg, problems := Parse(map[string]json.RawMessage{
+		"crystal.packs":         json.RawMessage(`[{"key":"a","crystals":10,"som":1000},{"key":"a","crystals":5,"som":500}]`),
+		"subs.prices_som":       json.RawMessage(`{"premium":{"1":20000,"3":54000},"vip":{"1":40000}}`),
+		"subs.prices_crystal":   json.RawMessage(`{"premium":{"1":200},"gold":{"1":5}}`),
+		"energy.crystal_refill": json.RawMessage(`{"amount":3,"price":15,"full_price":25}`),
+	})
+	if !hasProblem(problems, "crystal.packs") || len(cfg.CrystalPacks) != len(Defaults.CrystalPacks) {
+		t.Fatalf("duplicate pack keys must keep the default: %v", problems)
+	}
+	if p, ok := cfg.SubPricesSom.Price(TierPremium, 3); !ok || p != 54000 {
+		t.Fatalf("premium 3: %d %v", p, ok)
+	}
+	if _, ok := cfg.SubPricesSom.Price(TierVIP, 3); ok {
+		t.Fatal("vip 3 months is not sold in this config")
+	}
+	if !hasProblem(problems, "subs.prices_crystal") || cfg.SubPricesCrystal[TierVIP][1] != 390 {
+		t.Fatalf("unknown tier must keep the default: %v", problems)
+	}
+	if pk, ok := Defaults.Pack("c520"); !ok || pk.Crystals != 520 {
+		t.Fatalf("pack lookup: %+v", pk)
 	}
 }

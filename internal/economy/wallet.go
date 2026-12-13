@@ -118,12 +118,16 @@ func Lock(ctx context.Context, q store.Querier, o Owner) error {
 }
 
 // EnergyState returns the current (regenerated) energy without writing.
+// Unlimited is set for Premium/VIP users.
 func EnergyState(ctx context.Context, q store.Querier, cfg Config, o Owner, now time.Time) (State, error) {
 	e, max, err := load(ctx, q, cfg, o, false)
 	if err != nil {
 		return State{}, err
 	}
-	return View(Regen(e, max, cfg.RegenEvery, now), max, cfg.RegenEvery), nil
+	st := View(Regen(e, max, cfg.RegenEvery, now), max, cfg.RegenEvery)
+	tier, err := OwnerTier(ctx, q, o, now)
+	st.Unlimited = tier.Unlimited()
+	return st, err
 }
 
 // SpendEnergy takes cost from o. Call inside a transaction: it locks the balance.

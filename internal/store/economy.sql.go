@@ -11,6 +11,69 @@ import (
 	"time"
 )
 
+const addWalletCrystals = `-- name: AddWalletCrystals :one
+UPDATE wallets SET crystals = crystals + $1, updated_at = now()
+WHERE user_id = $2 AND crystals + $1 >= 0
+RETURNING crystals
+`
+
+type AddWalletCrystalsParams struct {
+	Delta  int64 `json:"delta"`
+	UserID int64 `json:"user_id"`
+}
+
+// Changes crystals by delta; no row when the balance would go below zero.
+func (q *Queries) AddWalletCrystals(ctx context.Context, arg AddWalletCrystalsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, addWalletCrystals, arg.Delta, arg.UserID)
+	var crystals int64
+	err := row.Scan(&crystals)
+	return crystals, err
+}
+
+const addWalletNeon = `-- name: AddWalletNeon :one
+UPDATE wallets SET neon = neon + $1, updated_at = now()
+WHERE user_id = $2 AND neon + $1 >= 0
+RETURNING neon
+`
+
+type AddWalletNeonParams struct {
+	Delta  int64 `json:"delta"`
+	UserID int64 `json:"user_id"`
+}
+
+// Changes neon by delta; no row when the balance would go below zero.
+func (q *Queries) AddWalletNeon(ctx context.Context, arg AddWalletNeonParams) (int64, error) {
+	row := q.db.QueryRow(ctx, addWalletNeon, arg.Delta, arg.UserID)
+	var neon int64
+	err := row.Scan(&neon)
+	return neon, err
+}
+
+const countLedgerSince = `-- name: CountLedgerSince :one
+SELECT count(*) FROM ledger
+WHERE user_id = $1 AND currency = $2 AND reason = $3 AND created_at >= $4
+`
+
+type CountLedgerSinceParams struct {
+	UserID   *int64    `json:"user_id"`
+	Currency string    `json:"currency"`
+	Reason   string    `json:"reason"`
+	Since    time.Time `json:"since"`
+}
+
+// How many entries of one reason a user got since a time (daily limits).
+func (q *Queries) CountLedgerSince(ctx context.Context, arg CountLedgerSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countLedgerSince,
+		arg.UserID,
+		arg.Currency,
+		arg.Reason,
+		arg.Since,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const ensureWallet = `-- name: EnsureWallet :exec
 INSERT INTO wallets (user_id, energy) VALUES ($1, $2)
 ON CONFLICT (user_id) DO NOTHING
@@ -167,6 +230,61 @@ func (q *Queries) ListEconomyConfig(ctx context.Context) ([]EconomyConfig, error
 			&i.Description,
 			&i.UpdatedBy,
 			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLedger = `-- name: ListLedger :many
+SELECT id, currency, delta, balance_after, reason, ref_type, ref_id, created_at
+FROM ledger
+WHERE user_id = $1 AND ($2::bigint = 0 OR id < $2::bigint)
+ORDER BY id DESC
+LIMIT $3
+`
+
+type ListLedgerParams struct {
+	UserID   *int64 `json:"user_id"`
+	BeforeID int64  `json:"before_id"`
+	Lim      int32  `json:"lim"`
+}
+
+type ListLedgerRow struct {
+	ID           int64     `json:"id"`
+	Currency     string    `json:"currency"`
+	Delta        int64     `json:"delta"`
+	BalanceAfter int64     `json:"balance_after"`
+	Reason       string    `json:"reason"`
+	RefType      string    `json:"ref_type"`
+	RefID        string    `json:"ref_id"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+// A user's ledger, newest first; before_id = 0 starts from the newest.
+func (q *Queries) ListLedger(ctx context.Context, arg ListLedgerParams) ([]ListLedgerRow, error) {
+	rows, err := q.db.Query(ctx, listLedger, arg.UserID, arg.BeforeID, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLedgerRow{}
+	for rows.Next() {
+		var i ListLedgerRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Currency,
+			&i.Delta,
+			&i.BalanceAfter,
+			&i.Reason,
+			&i.RefType,
+			&i.RefID,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
