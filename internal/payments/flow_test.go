@@ -275,7 +275,7 @@ func TestCrystalPackViaInPay(t *testing.T) {
 	b.login(501)
 
 	plans := b.must(200, "GET", "/plans", nil)
-	if plans["payments_enabled"] != true || len(plans["crystal_packs"].([]any)) != 4 || len(plans["subscriptions"].([]any)) != 8 {
+	if plans["payments_enabled"] != true || plans["early_hours"].(float64) != 12 || len(plans["crystal_packs"].([]any)) != 4 || len(plans["subscriptions"].([]any)) != 8 {
 		t.Fatalf("plans: %v", plans)
 	}
 	b.must(400, "POST", "/crystals/checkout", map[string]any{"pack": "c7"})

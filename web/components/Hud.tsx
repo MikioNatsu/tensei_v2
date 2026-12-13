@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useRef, useState, useSyncExternalStore } from "react";
-import { fmt } from "@/lib/i18n";
+import { fmt, num } from "@/lib/i18n";
 import { EnergyGauge } from "./EnergyGauge";
 import { useDict, useViewer } from "./providers";
+import { Recharge } from "./Recharge";
 import { TelegramLogin } from "./TelegramLogin";
 import styles from "./Hud.module.css";
 
@@ -23,9 +24,21 @@ export function Hud() {
         <nav className={styles.nav} aria-label={d.nav.home}>
           <Link href="/">{d.nav.home}</Link>
           <Link href="/catalog">{d.nav.catalog}</Link>
+          <Link href="/premium" className={styles.navPremium}>
+            {d.nav.premium}
+          </Link>
         </nav>
         <div className={styles.status}>
-          {me?.energy && <EnergyGauge energy={me.energy} />}
+          {me?.energy && <EnergyButton />}
+          {me?.wallet && (
+            <Link
+              href="/premium#crystals"
+              className={styles.crystals}
+              aria-label={`${d.money.crystals}: ${me.wallet.crystals}`}
+            >
+              <span aria-hidden>💎</span> {num(me.wallet.crystals)}
+            </Link>
+          )}
           {me?.user ? (
             <span className={styles.player}>
               {me.user.photo_url ? (
@@ -38,7 +51,12 @@ export function Hud() {
               )}
               <span className={styles.who}>
                 <span className={styles.name}>{me.user.first_name}</span>
-                <span className={styles.level}>{fmt(d.auth.level, { n: me.user.level })}</span>
+                <span className={styles.level}>
+                  {fmt(d.auth.level, { n: me.user.level })}
+                  {me.tier !== "free" && (
+                    <span className={`${styles.badge} ${styles[me.tier]}`}>{d.tiers[me.tier]}</span>
+                  )}
+                </span>
               </span>
               <button type="button" className={styles.link} onClick={logout}>
                 {d.auth.logout}
@@ -53,6 +71,44 @@ export function Hud() {
         </div>
       </div>
     </header>
+  );
+}
+
+/** The HUD gauge; for free viewers it opens the recharge screen. */
+function EnergyButton() {
+  const d = useDict();
+  const { me } = useViewer();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  if (!me?.energy) return null;
+  if (me.energy.unlimited) return <EnergyGauge energy={me.energy} />;
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.energy}
+        aria-haspopup="dialog"
+        title={d.recharge.title}
+        onClick={() => {
+          setOpen(true);
+          dialog.current?.showModal();
+        }}
+      >
+        <EnergyGauge energy={me.energy} />
+      </button>
+      <dialog
+        ref={dialog}
+        className={`panel ${styles.dialog} ${styles.rechargeDialog}`}
+        onClose={() => setOpen(false)}
+        aria-labelledby="hud-recharge"
+      >
+        <h2 id="hud-recharge">{d.recharge.title}</h2>
+        {open && <Recharge />}
+        <button type="button" className="btn btn-quiet" onClick={() => dialog.current?.close()}>
+          {d.player.close}
+        </button>
+      </dialog>
+    </>
   );
 }
 

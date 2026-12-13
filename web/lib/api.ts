@@ -2,7 +2,7 @@
 // every viewer, so they are cached; per-viewer data is fetched in the browser.
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import type { Anime, Genre, LatestEpisode, Page } from "./types";
+import type { Anime, Genre, LatestEpisode, Page, Plans } from "./types";
 
 function origin(): string {
   return process.env.API_ORIGIN ?? "http://localhost:8080";
@@ -41,4 +41,11 @@ export async function latestEpisodes(): Promise<LatestEpisode[]> {
   cacheLife("minutes");
   cacheTag("catalog");
   return (await get<{ items: LatestEpisode[] }>("/episodes/latest"))?.items ?? [];
+}
+
+export async function getPlans(): Promise<Plans | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("plans");
+  return get<Plans>("/plans");
 }

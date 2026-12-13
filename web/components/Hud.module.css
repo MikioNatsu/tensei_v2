@@ -45,6 +45,64 @@
   border-color: var(--sakura);
 }
 
+.nav .navPremium {
+  color: var(--amber);
+}
+
+.nav .navPremium:hover {
+  border-color: var(--amber);
+}
+
+.energy {
+  background: none;
+  border: 0;
+  padding: 0.2rem 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.energy:hover {
+  filter: brightness(1.15);
+}
+
+.crystals {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--crystal-deep);
+  background: var(--night-2);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--crystal);
+}
+
+.crystals:hover {
+  border-color: var(--crystal);
+}
+
+.badge {
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1.5px solid currentColor;
+  font-weight: 800;
+  font-size: 0.68rem;
+}
+
+.badge.premium {
+  color: var(--premium);
+}
+
+.badge.vip {
+  color: var(--amber);
+}
+
+.rechargeDialog {
+  width: min(560px, 100% - 1.5rem);
+}
+
 .status {
   margin-left: auto;
   display: flex;
@@ -142,8 +200,7 @@
     width: 100%;
   }
   .status {
-    flex-wrap: nowrap;
-    gap: 0.75rem;
+    gap: 0.4rem 0.75rem;
   }
   .compact {
     min-height: 40px;
@@ -158,5 +215,8 @@
   .who,
   .player .link {
     display: none;
+  }
+  .crystals {
+    padding: 0.2rem 0.4rem;
   }
 }

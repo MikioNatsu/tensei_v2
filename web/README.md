@@ -21,5 +21,6 @@ Run the Go API too (`make api` at the repo root, `make seed` for sample anime). 
 - **Pages are cacheable.** Catalog data never depends on the viewer. Viewer state (`components/providers.tsx`) loads in the browser, so the static shell stays the same for everyone.
 - **Telegram login** uses the Login Widget with the bot from `BOT_USERNAME` (served by `/api/v1/meta`). Set the site's domain on the bot with BotFather (`/setdomain`), or the widget will not load.
 - **Guests** send a random device id (`X-Tensei-Device`, kept in localStorage) so clearing cookies does not reset energy.
+- **Money pages.** `/premium` lists plans and crystal packs from `GET /api/v1/plans`, so prices and perks follow `economy_config`. InPay checkout sends the browser to InPay and back to `/payment/{id}`, which polls until the API settles the payment. The recharge panel (`components/Recharge.tsx`) shows under a locked episode when energy is short and in the HUD energy dialog: sponsor clip, Neon and crystal refills, and the Premium/VIP upsell.
 
 This Next.js version ships its docs in `node_modules/next/dist/docs/`; read them before writing Next.js code (see `AGENTS.md`).
