@@ -9,17 +9,56 @@ import (
 )
 
 type Querier interface {
+	ActiveGuestUnlock(ctx context.Context, arg ActiveGuestUnlockParams) (EpisodeUnlock, error)
+	ActiveUserUnlock(ctx context.Context, arg ActiveUserUnlockParams) (EpisodeUnlock, error)
+	// Links a guest cluster to the user who signed in from it (first sign-in wins).
+	ClaimCluster(ctx context.Context, arg ClaimClusterParams) error
+	// Latest progress per anime, most recently watched first.
+	ContinueWatching(ctx context.Context, arg ContinueWatchingParams) ([]ContinueWatchingRow, error)
+	CreateCluster(ctx context.Context, arg CreateClusterParams) (GuestCluster, error)
+	CreateGuest(ctx context.Context, arg CreateGuestParams) error
 	EnsureWallet(ctx context.Context, arg EnsureWalletParams) error
+	FindClusterByFingerprint(ctx context.Context, fpHash string) (int64, error)
+	FindClusterByIPAndUA(ctx context.Context, arg FindClusterByIPAndUAParams) (int64, error)
+	GetAnimeBySlug(ctx context.Context, slug string) (Anime, error)
+	GetAnimeGenres(ctx context.Context, animeID int64) ([]Genre, error)
+	GetCluster(ctx context.Context, id int64) (GuestCluster, error)
+	GetClusterForUpdate(ctx context.Context, id int64) (GuestCluster, error)
+	GetEpisode(ctx context.Context, id int64) (GetEpisodeRow, error)
+	GetGuest(ctx context.Context, key string) (Guest, error)
+	GetProgress(ctx context.Context, arg GetProgressParams) (WatchProgress, error)
 	GetUser(ctx context.Context, id int64) (User, error)
 	GetUserByTgID(ctx context.Context, tgID int64) (User, error)
 	// Current role and whether the account may act (not banned).
 	GetUserRole(ctx context.Context, id int64) (GetUserRoleRow, error)
 	GetWallet(ctx context.Context, userID int64) (Wallet, error)
+	GetWalletForUpdate(ctx context.Context, userID int64) (Wallet, error)
+	IncrementAnimeViews(ctx context.Context, id int64) error
 	InsertAudit(ctx context.Context, arg InsertAuditParams) error
+	// Returns no row when idem_key was already used (the entry was applied before).
+	InsertLedger(ctx context.Context, arg InsertLedgerParams) (int64, error)
+	InsertUnlock(ctx context.Context, arg InsertUnlockParams) (EpisodeUnlock, error)
+	// Newest published episodes for the home page, one row per anime+number
+	// (the first dub released), newest first.
+	LatestEpisodes(ctx context.Context, lim int32) ([]LatestEpisodesRow, error)
+	LedgerExists(ctx context.Context, idemKey *string) (bool, error)
+	// Episode numbers of one anime that the owner has open right now.
+	ListActiveUnlocks(ctx context.Context, arg ListActiveUnlocksParams) ([]ListActiveUnlocksRow, error)
+	// Catalog listing. Every filter is optional (NULL = any).
+	ListAnime(ctx context.Context, arg ListAnimeParams) ([]ListAnimeRow, error)
+	// Published episodes of an anime, every dub, with the studio name.
+	ListAnimeEpisodes(ctx context.Context, animeID int64) ([]ListAnimeEpisodesRow, error)
 	ListEconomyConfig(ctx context.Context) ([]EconomyConfig, error)
+	ListGenres(ctx context.Context) ([]Genre, error)
+	// The next published episode number after n (any dub), preferring the same dub.
+	NextEpisodeNumber(ctx context.Context, arg NextEpisodeNumberParams) (int64, error)
+	SetClusterEnergy(ctx context.Context, arg SetClusterEnergyParams) error
 	// Changes one known key and logs old/new values. No row = unknown key.
 	SetEconomyConfig(ctx context.Context, arg SetEconomyConfigParams) (int64, error)
 	SetUserRole(ctx context.Context, arg SetUserRoleParams) error
+	SetWalletEnergy(ctx context.Context, arg SetWalletEnergyParams) error
+	TouchGuest(ctx context.Context, arg TouchGuestParams) error
+	UpsertProgress(ctx context.Context, arg UpsertProgressParams) (UpsertProgressRow, error)
 	// Creates the user on first Telegram login, refreshes profile fields afterwards.
 	UpsertTelegramUser(ctx context.Context, arg UpsertTelegramUserParams) (UpsertTelegramUserRow, error)
 }

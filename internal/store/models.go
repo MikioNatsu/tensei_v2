@@ -9,6 +9,38 @@ import (
 	"time"
 )
 
+type Anime struct {
+	ID            int64      `json:"id"`
+	Slug          string     `json:"slug"`
+	TitleUz       string     `json:"title_uz"`
+	TitleRu       string     `json:"title_ru"`
+	TitleOriginal string     `json:"title_original"`
+	SynopsisUz    string     `json:"synopsis_uz"`
+	SynopsisRu    string     `json:"synopsis_ru"`
+	PosterUrl     string     `json:"poster_url"`
+	BannerUrl     string     `json:"banner_url"`
+	Kind          string     `json:"kind"`
+	Status        string     `json:"status"`
+	Year          *int32     `json:"year"`
+	Season        *string    `json:"season"`
+	EpisodesTotal *int32     `json:"episodes_total"`
+	AgeRating     string     `json:"age_rating"`
+	Score         *float64   `json:"score"`
+	AccessTier    string     `json:"access_tier"`
+	MalID         *int32     `json:"mal_id"`
+	AnilistID     *int32     `json:"anilist_id"`
+	Views         int64      `json:"views"`
+	SearchText    *string    `json:"search_text"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	ArchivedAt    *time.Time `json:"archived_at"`
+}
+
+type AnimeGenre struct {
+	AnimeID int64 `json:"anime_id"`
+	GenreID int32 `json:"genre_id"`
+}
+
 type AuditLog struct {
 	ID         int64           `json:"id"`
 	ActorID    *int64          `json:"actor_id"`
@@ -37,6 +69,52 @@ type EconomyConfigLog struct {
 	CreatedAt time.Time       `json:"created_at"`
 }
 
+type Episode struct {
+	ID              int64      `json:"id"`
+	AnimeID         int64      `json:"anime_id"`
+	FandubID        *int64     `json:"fandub_id"`
+	Number          int32      `json:"number"`
+	Title           string     `json:"title"`
+	HlsUrl          string     `json:"hls_url"`
+	DurationSeconds int32      `json:"duration_seconds"`
+	OpStart         *int32     `json:"op_start"`
+	OpEnd           *int32     `json:"op_end"`
+	EdStart         *int32     `json:"ed_start"`
+	Status          string     `json:"status"`
+	ReleasedAt      *time.Time `json:"released_at"`
+	EarlyUntil      *time.Time `json:"early_until"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
+type EpisodeUnlock struct {
+	ID             int64     `json:"id"`
+	UserID         *int64    `json:"user_id"`
+	GuestClusterID *int64    `json:"guest_cluster_id"`
+	AnimeID        int64     `json:"anime_id"`
+	Number         int32     `json:"number"`
+	Via            string    `json:"via"`
+	Cost           int32     `json:"cost"`
+	UnlockedAt     time.Time `json:"unlocked_at"`
+	ExpiresAt      time.Time `json:"expires_at"`
+}
+
+type Fandub struct {
+	ID        int64     `json:"id"`
+	Slug      string    `json:"slug"`
+	Name      string    `json:"name"`
+	AvatarUrl string    `json:"avatar_url"`
+	Verified  bool      `json:"verified"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type Genre struct {
+	ID     int32  `json:"id"`
+	Slug   string `json:"slug"`
+	NameUz string `json:"name_uz"`
+	NameRu string `json:"name_ru"`
+}
+
 type Guest struct {
 	Key        string    `json:"key"`
 	ClusterID  int64     `json:"cluster_id"`
@@ -44,6 +122,7 @@ type Guest struct {
 	FpHash     string    `json:"fp_hash"`
 	CreatedAt  time.Time `json:"created_at"`
 	LastSeenAt time.Time `json:"last_seen_at"`
+	UaHash     string    `json:"ua_hash"`
 }
 
 type GuestCluster struct {
@@ -96,4 +175,14 @@ type Wallet struct {
 	EnergyAt       time.Time `json:"energy_at"`
 	EnergyBonusMax int32     `json:"energy_bonus_max"`
 	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+type WatchProgress struct {
+	UserID          int64      `json:"user_id"`
+	EpisodeID       int64      `json:"episode_id"`
+	AnimeID         int64      `json:"anime_id"`
+	PositionSeconds int32      `json:"position_seconds"`
+	DurationSeconds int32      `json:"duration_seconds"`
+	CompletedAt     *time.Time `json:"completed_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
 }

@@ -18,7 +18,7 @@ make worker
 make web       # http://localhost:3000
 ```
 
-Database: `make migrate`, `make status`, `go run ./cmd/migrate down 1`.
+Database: `make migrate`, `make status`, `go run ./cmd/migrate down 1`. Sample data: `make seed`.
 After editing `db/queries/*.sql` or migrations: `make sqlc` (needs [sqlc](https://sqlc.dev) 1.31).
 
 ## Tests

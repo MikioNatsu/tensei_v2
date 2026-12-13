@@ -8,6 +8,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"time"
 )
 
 const ensureWallet = `-- name: EnsureWallet :exec
@@ -23,6 +24,40 @@ type EnsureWalletParams struct {
 func (q *Queries) EnsureWallet(ctx context.Context, arg EnsureWalletParams) error {
 	_, err := q.db.Exec(ctx, ensureWallet, arg.UserID, arg.Energy)
 	return err
+}
+
+const getCluster = `-- name: GetCluster :one
+SELECT id, energy, energy_at, user_id, created_at FROM guest_clusters WHERE id = $1
+`
+
+func (q *Queries) GetCluster(ctx context.Context, id int64) (GuestCluster, error) {
+	row := q.db.QueryRow(ctx, getCluster, id)
+	var i GuestCluster
+	err := row.Scan(
+		&i.ID,
+		&i.Energy,
+		&i.EnergyAt,
+		&i.UserID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getClusterForUpdate = `-- name: GetClusterForUpdate :one
+SELECT id, energy, energy_at, user_id, created_at FROM guest_clusters WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetClusterForUpdate(ctx context.Context, id int64) (GuestCluster, error) {
+	row := q.db.QueryRow(ctx, getClusterForUpdate, id)
+	var i GuestCluster
+	err := row.Scan(
+		&i.ID,
+		&i.Energy,
+		&i.EnergyAt,
+		&i.UserID,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const getWallet = `-- name: GetWallet :one
@@ -42,6 +77,75 @@ func (q *Queries) GetWallet(ctx context.Context, userID int64) (Wallet, error) {
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getWalletForUpdate = `-- name: GetWalletForUpdate :one
+SELECT user_id, neon, crystals, energy, energy_at, energy_bonus_max, updated_at FROM wallets WHERE user_id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetWalletForUpdate(ctx context.Context, userID int64) (Wallet, error) {
+	row := q.db.QueryRow(ctx, getWalletForUpdate, userID)
+	var i Wallet
+	err := row.Scan(
+		&i.UserID,
+		&i.Neon,
+		&i.Crystals,
+		&i.Energy,
+		&i.EnergyAt,
+		&i.EnergyBonusMax,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const insertLedger = `-- name: InsertLedger :one
+INSERT INTO ledger (user_id, guest_cluster_id, currency, delta, balance_after, reason, ref_type, ref_id, idem_key, actor_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+ON CONFLICT (idem_key) DO NOTHING
+RETURNING id
+`
+
+type InsertLedgerParams struct {
+	UserID         *int64  `json:"user_id"`
+	GuestClusterID *int64  `json:"guest_cluster_id"`
+	Currency       string  `json:"currency"`
+	Delta          int64   `json:"delta"`
+	BalanceAfter   int64   `json:"balance_after"`
+	Reason         string  `json:"reason"`
+	RefType        string  `json:"ref_type"`
+	RefID          string  `json:"ref_id"`
+	IdemKey        *string `json:"idem_key"`
+	ActorID        *int64  `json:"actor_id"`
+}
+
+// Returns no row when idem_key was already used (the entry was applied before).
+func (q *Queries) InsertLedger(ctx context.Context, arg InsertLedgerParams) (int64, error) {
+	row := q.db.QueryRow(ctx, insertLedger,
+		arg.UserID,
+		arg.GuestClusterID,
+		arg.Currency,
+		arg.Delta,
+		arg.BalanceAfter,
+		arg.Reason,
+		arg.RefType,
+		arg.RefID,
+		arg.IdemKey,
+		arg.ActorID,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const ledgerExists = `-- name: LedgerExists :one
+SELECT EXISTS (SELECT 1 FROM ledger WHERE idem_key = $1)
+`
+
+func (q *Queries) LedgerExists(ctx context.Context, idemKey *string) (bool, error) {
+	row := q.db.QueryRow(ctx, ledgerExists, idemKey)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const listEconomyConfig = `-- name: ListEconomyConfig :many
@@ -74,6 +178,21 @@ func (q *Queries) ListEconomyConfig(ctx context.Context) ([]EconomyConfig, error
 	return items, nil
 }
 
+const setClusterEnergy = `-- name: SetClusterEnergy :exec
+UPDATE guest_clusters SET energy = $1, energy_at = $2 WHERE id = $3
+`
+
+type SetClusterEnergyParams struct {
+	Energy   int32     `json:"energy"`
+	EnergyAt time.Time `json:"energy_at"`
+	ID       int64     `json:"id"`
+}
+
+func (q *Queries) SetClusterEnergy(ctx context.Context, arg SetClusterEnergyParams) error {
+	_, err := q.db.Exec(ctx, setClusterEnergy, arg.Energy, arg.EnergyAt, arg.ID)
+	return err
+}
+
 const setEconomyConfig = `-- name: SetEconomyConfig :one
 WITH upd AS (
     UPDATE economy_config c
@@ -99,4 +218,19 @@ func (q *Queries) SetEconomyConfig(ctx context.Context, arg SetEconomyConfigPara
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const setWalletEnergy = `-- name: SetWalletEnergy :exec
+UPDATE wallets SET energy = $1, energy_at = $2, updated_at = now() WHERE user_id = $3
+`
+
+type SetWalletEnergyParams struct {
+	Energy   int32     `json:"energy"`
+	EnergyAt time.Time `json:"energy_at"`
+	UserID   int64     `json:"user_id"`
+}
+
+func (q *Queries) SetWalletEnergy(ctx context.Context, arg SetWalletEnergyParams) error {
+	_, err := q.db.Exec(ctx, setWalletEnergy, arg.Energy, arg.EnergyAt, arg.UserID)
+	return err
 }
