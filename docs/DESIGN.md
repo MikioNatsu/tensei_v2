@@ -45,7 +45,7 @@ Pillars: watching is the core loop · free users can always watch something · p
  regen, quests, streak, sponsor clip, level-up ──▶ Energy ⚡ ──▶ episodes (3⚡ each)
 ```
 
-Every movement of Neon, Crystals, Energy and so'm is written to one **ledger** (see §14). Webhooks and rewards use idempotency keys so nothing is credited twice.
+Every movement of Neon, Crystals and Energy is written to one **ledger** (see §19); real money (so'm) is recorded in `payments`. Webhooks and rewards use idempotency keys so nothing is credited twice.
 
 ---
 
@@ -320,7 +320,7 @@ Sections: Dashboard · Catalog (anime, episodes, HLS status, early window, VIP-e
 ## 18. Architecture
 
 Stack (same family as tenseigo, rewritten cleanly):
-- **Go 1.23** modular monolith — chi, pgx v5 + sqlc, asynq (Redis) jobs
+- **Go 1.26** modular monolith — chi, pgx v5 + sqlc, asynq (Redis) jobs
 - **PostgreSQL 16**, **Redis 7**
 - **Next.js (App Router)** web — fast mode + `/city` (PixiJS, lazy) + `/admin` + `/fadmin`
 - **Python FastAPI** `ai_service` (Yuuki, TTS) — ported
@@ -357,11 +357,11 @@ Not ported: cards, gacha, group/chatfun, party, floor, wrapped, advent, awards, 
 ## 19. Data model (core tables)
 
 ```
-users(id, tg_id, username, lang, role, rank_level, xp, created_at, last_seen_at, banned_at, founder)
-guests(key, ip_hash, fp_hash, energy, energy_at, created_at)          -- linked keys share energy
+users(id, tg_id, username, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at)
+guest_clusters(id, energy, energy_at, user_id)   guests(key, cluster_id, ip_hash, fp_hash)   -- linked guests share energy
 wallets(user_id, neon, crystals, energy, energy_at, energy_bonus_max)
-ledger(id, user_id|guest_key, currency[neon|crystal|energy|som], delta, balance_after,
-       reason, ref_type, ref_id, idem_key UNIQUE, created_at)
+ledger(id, user_id|guest_cluster_id, currency[neon|crystal|energy], delta, balance_after,
+       reason, ref_type, ref_id, idem_key UNIQUE, actor_id, created_at)
 economy_config(key, value jsonb, updated_by, updated_at) + economy_config_log
 subscriptions(id, user_id, tier[premium|vip], starts_at, ends_at, source[inpay|crystal|referral|admin|migrated])
 payments(id, user_id, provider, kind[crystals|sub], plan_key, amount_som, status, ext_id, idem_key, created_at)
