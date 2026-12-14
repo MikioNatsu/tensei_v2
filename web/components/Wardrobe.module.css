@@ -1,0 +1,239 @@
+.skeleton {
+  height: 520px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  opacity: 0.5;
+}
+
+.gate {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.pageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: var(--gap);
+}
+
+.pageHead h1 {
+  margin: 0;
+}
+
+.pageHead p {
+  margin: 0.35rem 0 0;
+  color: var(--haze);
+  max-width: 60ch;
+}
+
+.room {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+
+/* The stage: a night backdrop, a lit floor disc and the figure on it. */
+.stage {
+  position: sticky;
+  top: 5.5rem;
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 1rem;
+  border: 2px solid var(--line);
+  background:
+    radial-gradient(ellipse 60% 10% at 50% 86%, rgb(255 61 154 / 0.45), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 22px, rgb(46 230 255 / 0.05) 22px 23px),
+    linear-gradient(180deg, var(--night) 0%, var(--night-2) 70%, var(--panel) 100%);
+  box-shadow: 8px 8px 0 var(--shade);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+}
+
+.figure {
+  position: relative;
+  height: clamp(280px, 52vh, 440px);
+}
+
+.figure svg {
+  position: absolute;
+  inset: 0 0 0.5rem;
+  width: 100%;
+  height: calc(100% - 0.5rem);
+  filter: drop-shadow(0 10px 0 rgb(5 4 15 / 0.55));
+}
+
+.actions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--step--1);
+  color: var(--amber);
+}
+
+.note a {
+  color: var(--ink);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.picker {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tab {
+  padding: 0.45rem 0.8rem;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--haze);
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected="true"] {
+  border-color: var(--sakura);
+  background: var(--sakura-deep);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--shade);
+}
+
+.slotTitle {
+  margin: 0;
+  font-size: var(--step-1);
+}
+
+.hint {
+  margin: -0.5rem 0 0;
+  color: var(--haze);
+  font-size: var(--step--1);
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 0.75rem;
+}
+
+.tile {
+  --rarity: var(--haze);
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.3rem;
+  padding: 0.5rem 0.5rem 0.6rem;
+  border: 2px solid var(--line);
+  border-top: 4px solid var(--rarity);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile[data-rarity="rare"] {
+  --rarity: var(--cyan);
+}
+
+.tile[data-rarity="epic"] {
+  --rarity: var(--premium);
+}
+
+.tile[data-rarity="legendary"] {
+  --rarity: var(--amber);
+}
+
+.tile:hover {
+  background: var(--panel-2);
+}
+
+.tile[aria-pressed="true"] {
+  border-color: var(--sakura);
+  border-top-color: var(--rarity);
+  box-shadow: 4px 4px 0 var(--sakura-deep);
+}
+
+.preview {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--rarity) 22%, transparent), transparent 70%),
+    var(--night-2);
+}
+
+.preview svg {
+  position: absolute;
+  inset: 0.25rem;
+  width: calc(100% - 0.5rem);
+  height: calc(100% - 0.5rem);
+}
+
+.empty svg {
+  opacity: 0.5;
+}
+
+.tile[data-locked] .preview svg {
+  filter: grayscale(0.7) brightness(0.7);
+}
+
+.name {
+  font-weight: 700;
+  font-size: var(--step--1);
+  line-height: 1.25;
+}
+
+.meta {
+  font-size: 0.75rem;
+  color: var(--rarity);
+}
+
+.tile[data-locked] .meta {
+  color: var(--haze);
+}
+
+@media (max-width: 760px) {
+  .room {
+    grid-template-columns: 1fr;
+  }
+
+  .stage {
+    position: static;
+  }
+
+  .figure {
+    height: 280px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+}

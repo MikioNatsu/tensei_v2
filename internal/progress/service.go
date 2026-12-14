@@ -44,12 +44,13 @@ func NewService(o Options) *Service {
 
 // LevelUp describes levels gained by one action.
 type LevelUp struct {
-	From   int    `json:"from"`
-	To     int    `json:"to"`
-	Rank   string `json:"rank"`
-	RankUp bool   `json:"rank_up"`
-	Neon   int    `json:"neon"`   // level-up Neon paid
-	Energy int    `json:"energy"` // energy refilled
+	From   int      `json:"from"`
+	To     int      `json:"to"`
+	Rank   string   `json:"rank"`
+	RankUp bool     `json:"rank_up"`
+	Neon   int      `json:"neon"`            // level-up Neon paid
+	Energy int      `json:"energy"`          // energy refilled
+	Items  []string `json:"items,omitempty"` // milestone cosmetics granted
 }
 
 // Rewards is what one action paid the user; it is shown as toasts.
@@ -80,6 +81,7 @@ func (r *Rewards) addLevelUp(l *LevelUp) {
 	r.LevelUp.RankUp = r.LevelUp.RankUp || l.RankUp
 	r.LevelUp.Neon += l.Neon
 	r.LevelUp.Energy += l.Energy
+	r.LevelUp.Items = append(r.LevelUp.Items, l.Items...)
 }
 
 func (r *Rewards) merge(o Rewards) {
@@ -130,7 +132,8 @@ func addXP(ctx context.Context, q store.Querier, cfg economy.Config, userID int6
 }
 
 // levelUp pays the level rewards for every level in (from, to]: Neon per
-// level, a raised max-energy bonus every N levels and one energy refill.
+// level, milestone cosmetics, a raised max-energy bonus every N levels and one
+// energy refill.
 func levelUp(ctx context.Context, q store.Querier, cfg economy.Config, userID int64, from, to int, now time.Time) (LevelUp, error) {
 	lu := LevelUp{From: from, To: to, Rank: cfg.Game.RankFor(to)}
 	lu.RankUp = lu.Rank != cfg.Game.RankFor(from)
@@ -160,6 +163,11 @@ func levelUp(ctx context.Context, q store.Querier, cfg economy.Config, userID in
 			return LevelUp{}, err
 		}
 	}
+	items, err := q.GrantLevelItems(ctx, store.GrantLevelItemsParams{UserID: userID, FromLevel: int32(from), ToLevel: int32(to)})
+	if err != nil {
+		return LevelUp{}, err
+	}
+	lu.Items = items
 	_, added, err := economy.FillEnergy(ctx, q, cfg, economy.UserOwner(userID), now, economy.Entry{
 		Reason: "level_up", RefType: "level", RefID: strconv.Itoa(to), IdemKey: fmt.Sprintf("levelfill:%d:%d", userID, to),
 	})

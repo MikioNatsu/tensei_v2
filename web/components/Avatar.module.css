@@ -1,0 +1,52 @@
+.avatar {
+  display: block;
+  overflow: visible;
+}
+
+/* A quick blink every few seconds. */
+.eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5.2s infinite;
+}
+
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+.aura {
+  animation: pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.prism {
+  transform-box: view-box;
+  transform-origin: 60px 128px;
+  animation: spin 18s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eyes,
+  .aura,
+  .prism {
+    animation: none;
+  }
+}

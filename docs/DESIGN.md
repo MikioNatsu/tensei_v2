@@ -230,6 +230,8 @@ Missing a day resets to D1. Claim on web (HUD) or bot button. **4 shards = 1 Epi
 
 Shop: permanent basics + **weekly rotating 6 slots**. Other sources: level milestones, quests/chains, streak shards, VIP monthly set, Founder set (migrated users).
 
+Built (phase 4): the weekly rotation is picked on its first view from the non-permanent shop items, seeded by the week (one legendary, a third epics, the rest rare), avoiding last week's items. An item's price is its own `price_neon`/`price_crystals` or else `shop.rarity_prices`. The shard catalog is every item flagged `shard_ok`. Level milestone items are granted on level-up; VIP items are wearable while VIP and drop off the avatar when it ends. The placeholder renderer and the art hand-off are described in `docs/ART.md`.
+
 **Art pipeline risk:** consistent full-body characters across many outfits + walk animation is the hardest asset problem. Plan: generate with Higgsfield using a fixed character reference per body build; cut into parts and animate as **2D skeletal cut-out (Spine-style / PixiJS mesh)** rather than frame-by-frame walk cycles. First milestone = 1 body + 5 outfits proves the pipeline before we scale.
 
 ---

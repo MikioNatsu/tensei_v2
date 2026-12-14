@@ -6,6 +6,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 )
 
@@ -63,10 +64,12 @@ type Querier interface {
 	GenreStats(ctx context.Context, arg GenreStatsParams) ([]GenreStatsRow, error)
 	GetAnimeBySlug(ctx context.Context, slug string) (Anime, error)
 	GetAnimeGenres(ctx context.Context, animeID int64) ([]Genre, error)
+	GetAvatar(ctx context.Context, userID int64) (json.RawMessage, error)
 	GetCluster(ctx context.Context, id int64) (GuestCluster, error)
 	GetClusterForUpdate(ctx context.Context, id int64) (GuestCluster, error)
 	GetEpisode(ctx context.Context, id int64) (GetEpisodeRow, error)
 	GetGuest(ctx context.Context, key string) (Guest, error)
+	GetItemByKey(ctx context.Context, key string) (Item, error)
 	GetPayment(ctx context.Context, id int64) (Payment, error)
 	GetPaymentForUpdate(ctx context.Context, id int64) (Payment, error)
 	GetPendingReferral(ctx context.Context, friendID int64) (GetPendingReferralRow, error)
@@ -85,12 +88,18 @@ type Querier interface {
 	GetUserTierForUpdate(ctx context.Context, userID int64) (UserTier, error)
 	GetWallet(ctx context.Context, userID int64) (Wallet, error)
 	GetWalletForUpdate(ctx context.Context, userID int64) (Wallet, error)
+	GrantFounderItems(ctx context.Context, userID int64) error
+	// No row when the user already owns it.
+	GrantItem(ctx context.Context, arg GrantItemParams) (int32, error)
+	// Level milestone items for levels in (from, to]; returns the newly granted keys.
+	GrantLevelItems(ctx context.Context, arg GrantLevelItemsParams) ([]string, error)
 	IncrementAnimeViews(ctx context.Context, id int64) error
 	InsertAudit(ctx context.Context, arg InsertAuditParams) error
 	// Returns no row when idem_key was already used (the entry was applied before).
 	InsertLedger(ctx context.Context, arg InsertLedgerParams) (int64, error)
 	InsertPayment(ctx context.Context, arg InsertPaymentParams) (Payment, error)
 	InsertReferral(ctx context.Context, arg InsertReferralParams) error
+	InsertRotation(ctx context.Context, arg InsertRotationParams) error
 	InsertSponsorView(ctx context.Context, arg InsertSponsorViewParams) (SponsorView, error)
 	InsertSubscription(ctx context.Context, arg InsertSubscriptionParams) (Subscription, error)
 	InsertUnlock(ctx context.Context, arg InsertUnlockParams) (EpisodeUnlock, error)
@@ -109,20 +118,28 @@ type Querier interface {
 	ListAnimeEpisodes(ctx context.Context, animeID int64) ([]ListAnimeEpisodesRow, error)
 	ListEconomyConfig(ctx context.Context) ([]EconomyConfig, error)
 	ListGenres(ctx context.Context) ([]Genre, error)
+	ListItems(ctx context.Context) ([]Item, error)
 	// A user's ledger, newest first; before_id = 0 starts from the newest.
 	ListLedger(ctx context.Context, arg ListLedgerParams) ([]ListLedgerRow, error)
 	// Active quests of one kind that run at a time.
 	ListQuestPool(ctx context.Context, arg ListQuestPoolParams) ([]Quest, error)
+	ListRotation(ctx context.Context, week string) ([]Item, error)
+	ListUserItemKeys(ctx context.Context, userID int64) ([]string, error)
 	// The user's quests for today (daily) and this week (weekly, chain).
 	ListUserQuests(ctx context.Context, arg ListUserQuestsParams) ([]ListUserQuestsRow, error)
 	// The next published episode number after n (any dub), preferring the same dub.
 	NextEpisodeNumber(ctx context.Context, arg NextEpisodeNumberParams) (int64, error)
+	// Whether an item can be bought now: a permanent basic or in this week's rotation.
+	OnSaleThisWeek(ctx context.Context, arg OnSaleThisWeekParams) (bool, error)
 	// Pending orders to re-check with the provider, oldest first.
 	PendingPayments(ctx context.Context, arg PendingPaymentsParams) ([]Payment, error)
 	// A clip that is live and under its caps, the least shown today first.
 	PickSponsorClip(ctx context.Context, arg PickSponsorClipParams) (SponsorClip, error)
 	RaiseEnergyBonusMax(ctx context.Context, arg RaiseEnergyBonusMaxParams) error
 	ResolveReferral(ctx context.Context, arg ResolveReferralParams) error
+	// Items that can rotate through the weekly shop.
+	RotationPool(ctx context.Context) ([]Item, error)
+	SaveAvatar(ctx context.Context, arg SaveAvatarParams) error
 	SaveStreak(ctx context.Context, arg SaveStreakParams) error
 	SetClusterEnergy(ctx context.Context, arg SetClusterEnergyParams) error
 	// Changes one known key and logs old/new values. No row = unknown key.
@@ -142,6 +159,7 @@ type Querier interface {
 	UpsertProgress(ctx context.Context, arg UpsertProgressParams) (UpsertProgressRow, error)
 	// Creates the user on first Telegram login, refreshes profile fields afterwards.
 	UpsertTelegramUser(ctx context.Context, arg UpsertTelegramUserParams) (UpsertTelegramUserRow, error)
+	UserOwnsItem(ctx context.Context, arg UserOwnsItemParams) (bool, error)
 	// Totals for the profile: distinct episodes completed and seconds watched.
 	WatchStats(ctx context.Context, userID int64) (WatchStatsRow, error)
 }

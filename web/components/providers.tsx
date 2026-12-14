@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from "@/lib/client";
 import type { Dict } from "@/lib/i18n";
 import type { Balances, Energy, Me, Plans, Rewards } from "@/lib/types";
-import { MAX_TOASTS, rewardToasts, Toasts, type ToastItem } from "./Toasts";
+import { MAX_TOASTS, rewardToasts, Toasts, type ToastItem, type Tone } from "./Toasts";
 
 const REF_KEY = "tsv2_ref";
 const TOAST_MS = 4500;
@@ -48,6 +48,8 @@ type Viewer = {
   plans: () => Promise<Plans | null>;
   /** Shows what an action paid as toasts and refreshes the HUD. */
   celebrate: (r: Rewards | null | undefined) => void;
+  /** Shows one popup (a saved outfit, a purchase). */
+  toast: (text: string, tone?: Tone) => void;
 };
 
 const ViewerContext = createContext<Viewer | null>(null);
@@ -108,16 +110,26 @@ export function Providers({ dict, children }: { dict: Dict; children: React.Reac
 
   const dismiss = useCallback((id: number) => setToasts((ts) => ts.filter((t) => t.id !== id)), []);
 
+  const show = useCallback(
+    (list: Omit<ToastItem, "id">[]) => {
+      const items = list.map((t) => ({ ...t, id: ++toastSeq.current }));
+      setToasts((ts) => [...ts, ...items].slice(-MAX_TOASTS));
+      for (const t of items) setTimeout(() => dismiss(t.id), TOAST_MS);
+    },
+    [dismiss],
+  );
+
+  const toast = useCallback((text: string, tone: Tone = "info") => show([{ text, tone }]), [show]);
+
   const celebrate = useCallback(
     (r: Rewards | null | undefined) => {
       if (!r) return;
-      const items = rewardToasts(r, dict, dict.lang).map((t) => ({ ...t, id: ++toastSeq.current }));
+      const items = rewardToasts(r, dict, dict.lang);
       if (items.length === 0) return;
-      setToasts((ts) => [...ts, ...items].slice(-MAX_TOASTS));
-      for (const t of items) setTimeout(() => dismiss(t.id), TOAST_MS);
+      show(items);
       void refresh();
     },
-    [dict, dismiss, refresh],
+    [dict, show, refresh],
   );
 
   const logout = useCallback(async () => {
@@ -158,8 +170,8 @@ export function Providers({ dict, children }: { dict: Dict; children: React.Reac
   }, [nextAt, refresh]);
 
   const viewer = useMemo<Viewer>(
-    () => ({ me, telegramBot, refresh, ensureGuest, setEnergy, setWallet, logout, plans, celebrate }),
-    [me, telegramBot, refresh, ensureGuest, setEnergy, setWallet, logout, plans, celebrate],
+    () => ({ me, telegramBot, refresh, ensureGuest, setEnergy, setWallet, logout, plans, celebrate, toast }),
+    [me, telegramBot, refresh, ensureGuest, setEnergy, setWallet, logout, plans, celebrate, toast],
   );
 
   return (

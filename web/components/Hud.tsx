@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { fmt, num } from "@/lib/i18n";
+import { Avatar } from "./Avatar";
 import { EnergyGauge } from "./EnergyGauge";
 import { useDict, useViewer } from "./providers";
 import { Recharge } from "./Recharge";
@@ -22,9 +23,9 @@ export function Hud() {
           TENSEI
         </Link>
         <nav className={styles.nav} aria-label={d.nav.home}>
-          <Link href="/">{d.nav.home}</Link>
           <Link href="/catalog">{d.nav.catalog}</Link>
           <Link href="/quests">{d.nav.quests}</Link>
+          <Link href="/shop">{d.nav.shop}</Link>
           <Link href="/premium" className={styles.navPremium}>
             {d.nav.premium}
           </Link>
@@ -59,7 +60,11 @@ export function Hud() {
                 }
                 aria-label={`${d.game.profile}: ${fmt(d.auth.level, { n: me.game?.level ?? me.user.level })}`}
               >
-                {me.user.photo_url ? (
+                {me.avatar?.body ? (
+                  <span className={`${styles.avatar} ${styles.bust}`} aria-hidden>
+                    <Avatar look={me.avatar} crop="bust" />
+                  </span>
+                ) : me.user.photo_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={me.user.photo_url} alt="" width={36} height={36} className={styles.avatar} />
                 ) : (
