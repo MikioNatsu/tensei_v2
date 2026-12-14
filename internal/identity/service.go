@@ -33,6 +33,7 @@ type Service struct {
 	now      func() time.Time
 	onSignup SignupHook
 	game     GameSummary
+	avatar   GameSummary
 }
 
 // SignupHook runs inside the login transaction for a brand-new user; ref is
@@ -52,6 +53,7 @@ type Options struct {
 	Now        func() time.Time // tests; defaults to time.Now
 	OnSignup   SignupHook
 	Game       GameSummary
+	Avatar     GameSummary // what the user wears, for the HUD
 }
 
 func NewService(o Options) *Service {
@@ -60,7 +62,7 @@ func NewService(o Options) *Service {
 		now = time.Now
 	}
 	return &Service{pool: o.Pool, q: store.New(o.Pool), auth: o.Auth, settings: o.Settings,
-		owners: o.OwnerTgIDs, ipSalt: o.IPHashSalt, log: o.Log, now: now, onSignup: o.OnSignup, game: o.Game}
+		owners: o.OwnerTgIDs, ipSalt: o.IPHashSalt, log: o.Log, now: now, onSignup: o.OnSignup, game: o.Game, avatar: o.Avatar}
 }
 
 // Client describes the device making a request. Values are raw; they are hashed

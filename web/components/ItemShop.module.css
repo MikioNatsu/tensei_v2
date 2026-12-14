@@ -1,0 +1,222 @@
+.skeleton {
+  height: 520px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  opacity: 0.5;
+}
+
+.shop {
+  display: grid;
+  gap: calc(var(--gap) * 1.4);
+}
+
+.gate {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.gate p {
+  margin: 0;
+}
+
+/* The three balances in one strip, each in its currency colour. */
+.wallet {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding: 0.7rem 1rem;
+  border: 2px solid var(--line);
+  background: var(--night-2);
+  font-size: var(--step--1);
+}
+
+.wallet b {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: var(--step-0);
+}
+
+.wallet a {
+  margin-left: auto;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.neon b {
+  color: var(--neon);
+}
+
+.crystals b {
+  color: var(--crystal);
+}
+
+.shards b {
+  color: var(--premium);
+}
+
+.section {
+  display: grid;
+  gap: 1rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: var(--step-2);
+}
+
+.timer {
+  color: var(--haze);
+  font-size: var(--step--1);
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--gap);
+}
+
+.card {
+  --rarity: var(--haze);
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  box-shadow: 6px 6px 0 var(--shade);
+}
+
+.card[data-rarity="rare"] {
+  --rarity: var(--cyan);
+}
+
+.card[data-rarity="epic"] {
+  --rarity: var(--premium);
+}
+
+.card[data-rarity="legendary"] {
+  --rarity: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 60%, var(--line));
+}
+
+/* The figure stands in a pool of its rarity colour. */
+.preview {
+  position: relative;
+  height: 230px;
+  display: grid;
+  place-items: center;
+  padding-top: 0.75rem;
+  border-bottom: 4px solid var(--rarity);
+  background:
+    radial-gradient(ellipse 55% 9% at 50% 92%, color-mix(in srgb, var(--rarity) 55%, transparent), transparent 75%),
+    linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%);
+  overflow: hidden;
+}
+
+.preview > svg {
+  height: 210px;
+  width: auto;
+}
+
+.zoom {
+  position: absolute;
+  right: 0.6rem;
+  top: 0.6rem;
+  width: 68px;
+  height: 68px;
+  border: 2px solid var(--rarity);
+  background: var(--night-2);
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 78% 100%, 0 100%);
+}
+
+.zoom svg {
+  width: 100%;
+  height: 100%;
+}
+
+.body {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  padding: 0.8rem 0.9rem 1rem;
+}
+
+.rarity {
+  color: var(--rarity);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--step-0);
+  line-height: 1.25;
+}
+
+.body :global(.btn) {
+  justify-self: start;
+  margin-top: 0.2rem;
+}
+
+.price {
+  margin: 0;
+  font-weight: 700;
+}
+
+.owned {
+  margin: 0.2rem 0 0;
+  color: var(--mint);
+  font-weight: 700;
+  font-size: var(--step--1);
+}
+
+.owned a {
+  color: var(--ink);
+}
+
+.error {
+  margin: 0;
+  color: var(--amber);
+  font-size: var(--step--1);
+}
+
+.error a {
+  color: var(--ink);
+}
+
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .preview {
+    height: 180px;
+  }
+
+  .preview > svg {
+    height: 160px;
+  }
+
+  .zoom {
+    width: 52px;
+    height: 52px;
+  }
+
+  .body {
+    padding: 0.6rem;
+  }
+}

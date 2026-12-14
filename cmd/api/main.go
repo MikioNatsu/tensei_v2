@@ -14,6 +14,7 @@ import (
 
 	"github.com/MikioNatsu/tensei_v2/db"
 	"github.com/MikioNatsu/tensei_v2/internal/api"
+	"github.com/MikioNatsu/tensei_v2/internal/avatar"
 	"github.com/MikioNatsu/tensei_v2/internal/catalog"
 	"github.com/MikioNatsu/tensei_v2/internal/economy"
 	"github.com/MikioNatsu/tensei_v2/internal/identity"
@@ -74,9 +75,10 @@ func run(cfg *config.Config, log *slog.Logger) error {
 	authm := auth.NewManager(cfg.JWTSecret, cfg.BotToken)
 	settings := economy.NewSettings(store.New(pool), log, settingsTTL)
 	game := progress.NewService(progress.Options{Pool: pool, Settings: settings, Log: log})
+	looks := avatar.NewService(avatar.Options{Pool: pool, Settings: settings, Game: game, Log: log})
 	ident := identity.NewHandlers(identity.NewService(identity.Options{
 		Pool: pool, Auth: authm, Settings: settings, OwnerTgIDs: cfg.OwnerTgIDs, IPHashSalt: cfg.IPHashSalt, Log: log,
-		OnSignup: game.OnSignup, Game: game.Summary,
+		OnSignup: game.OnSignup, Game: game.Summary, Avatar: looks.LookOf,
 	}), auth.CookiesFor(cfg.SiteURL))
 	play := playback.NewHandlers(playback.NewService(playback.Options{
 		Pool: pool, Settings: settings, Log: log, OnComplete: game.EpisodeCompleted,
@@ -98,7 +100,8 @@ func run(cfg *config.Config, log *slog.Logger) error {
 			"postgres": api.PingFunc(pool.Ping),
 			"redis":    api.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
 		},
-		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), log), play, pay, ads, progress.NewHandlers(game)},
+		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), log), play, pay, ads, progress.NewHandlers(game),
+			avatar.NewHandlers(looks)},
 	})
 
 	srv := &http.Server{

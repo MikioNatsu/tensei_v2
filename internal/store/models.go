@@ -54,6 +54,12 @@ type AuditLog struct {
 	CreatedAt  time.Time       `json:"created_at"`
 }
 
+type Avatar struct {
+	UserID    int64           `json:"user_id"`
+	Loadout   json.RawMessage `json:"loadout"`
+	UpdatedAt time.Time       `json:"updated_at"`
+}
+
 type EconomyConfig struct {
 	Key         string          `json:"key"`
 	Value       json.RawMessage `json:"value"`
@@ -135,6 +141,25 @@ type GuestCluster struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type Item struct {
+	ID            int32           `json:"id"`
+	Key           string          `json:"key"`
+	Slot          string          `json:"slot"`
+	Rarity        string          `json:"rarity"`
+	NameUz        string          `json:"name_uz"`
+	NameRu        string          `json:"name_ru"`
+	Source        string          `json:"source"`
+	Permanent     bool            `json:"permanent"`
+	ShardOk       bool            `json:"shard_ok"`
+	LevelReq      *int32          `json:"level_req"`
+	PriceNeon     *int32          `json:"price_neon"`
+	PriceCrystals *int32          `json:"price_crystals"`
+	Assets        json.RawMessage `json:"assets"`
+	Sort          int32           `json:"sort"`
+	Active        bool            `json:"active"`
+	CreatedAt     time.Time       `json:"created_at"`
+}
+
 type Ledger struct {
 	ID             int64     `json:"id"`
 	UserID         *int64    `json:"user_id"`
@@ -196,6 +221,12 @@ type Referral struct {
 	Reason      string     `json:"reason"`
 	QualifiedAt *time.Time `json:"qualified_at"`
 	CreatedAt   time.Time  `json:"created_at"`
+}
+
+type ShopRotation struct {
+	Week   string `json:"week"`
+	Slot   int32  `json:"slot"`
+	ItemID int32  `json:"item_id"`
 }
 
 type SponsorClip struct {
@@ -265,6 +296,13 @@ type User struct {
 	BannedAt   *time.Time `json:"banned_at"`
 	BanReason  string     `json:"ban_reason"`
 	RefCode    *string    `json:"ref_code"`
+}
+
+type UserItem struct {
+	UserID      int64     `json:"user_id"`
+	ItemID      int32     `json:"item_id"`
+	AcquiredVia string    `json:"acquired_via"`
+	AcquiredAt  time.Time `json:"acquired_at"`
 }
 
 type UserQuest struct {

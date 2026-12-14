@@ -43,6 +43,21 @@ type Config struct {
 
 	// Phase 3: game layer.
 	Game Game
+
+	// Phase 4: shop.
+	RarityPrices  map[string]Price // default item price by rarity
+	RotationSlots int              // items in the weekly rotating shop
+}
+
+// Price is an item price in exactly one currency.
+type Price struct {
+	Neon     int `json:"neon,omitempty"`
+	Crystals int `json:"crystals,omitempty"`
+}
+
+// Valid reports whether exactly one currency is set and positive.
+func (p Price) Valid() bool {
+	return (p.Neon > 0) != (p.Crystals > 0) && p.Neon >= 0 && p.Crystals >= 0
 }
 
 // CrystalPack is a crystal bundle sold for so'm.
@@ -117,6 +132,11 @@ var Defaults = Config{
 	PendingHours:        24,
 
 	Game: DefaultGame,
+
+	RarityPrices: map[string]Price{
+		"common": {Neon: 300}, "rare": {Neon: 1200}, "epic": {Crystals: 80}, "legendary": {Crystals: 200},
+	},
+	RotationSlots: 6,
 }
 
 // Parse builds a Config from economy_config rows. Missing or invalid keys keep
@@ -168,6 +188,15 @@ func Parse(rows map[string]json.RawMessage) (cfg Config, problems []string) {
 	posInt("payments.pending_hours", &cfg.PendingHours)
 	parseMoney(rows, &cfg, &problems)
 	parseGame(rows, &cfg.Game, &problems)
+	object(rows, "shop.rarity_prices", &cfg.RarityPrices, func(m map[string]Price) bool {
+		for _, r := range []string{"common", "rare", "epic", "legendary"} {
+			if !m[r].Valid() {
+				return false
+			}
+		}
+		return true
+	}, &problems)
+	object(rows, "shop.rotation_slots", &cfg.RotationSlots, func(v int) bool { return v > 0 && v <= 24 }, &problems)
 
 	if cfg.CompletePercent > 100 {
 		problems = append(problems, "watch.complete_percent: above 100")

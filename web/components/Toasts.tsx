@@ -35,6 +35,8 @@ export function rewardToasts(r: Rewards, d: Dict, lang: Lang): Omit<ToastItem, "
   if (r.level_up) {
     out.push({ text: fmt(d.game.levelUp, { n: r.level_up.to }), tone: "level" });
     if (r.level_up.rank_up) out.push({ text: fmt(d.game.rankUp, { r: r.level_up.rank }), tone: "level" });
+    const items = r.level_up.items?.length ?? 0;
+    if (items > 0) out.push({ text: fmt(d.avatar.newItems, { n: items }), tone: "level" });
   }
   if (r.anime_finished) out.push({ text: d.game.animeFinished, tone: "level" });
   if (r.xp > 0) out.push({ text: `+${num(r.xp)} XP`, tone: "xp" });

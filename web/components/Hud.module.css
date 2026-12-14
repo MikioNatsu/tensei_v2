@@ -155,6 +155,16 @@
   border-color: var(--night);
 }
 
+.bust {
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--night-2), var(--panel-2));
+}
+
+.bust svg {
+  width: 100%;
+  height: 100%;
+}
+
 .rank {
   position: absolute;
   left: 0;

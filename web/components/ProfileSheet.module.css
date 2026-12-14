@@ -57,6 +57,43 @@
     0 0 24px color-mix(in srgb, var(--rank) 55%, transparent);
 }
 
+/* With an avatar the emblem becomes a portrait card: the figure stands in
+   the rank frame, the rank letter stamped in the corner. */
+.withFigure {
+  position: relative;
+  width: clamp(132px, 26vw, 210px);
+  aspect-ratio: 3 / 4.4;
+  place-items: end center;
+  padding-top: 0.5rem;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 55% 8% at 50% 94%, color-mix(in srgb, var(--rank) 55%, transparent), transparent 75%),
+    repeating-linear-gradient(135deg, transparent 0 10px, rgb(255 255 255 / 0.04) 10px 12px), var(--night-2);
+}
+
+.figure {
+  position: absolute;
+  left: 50%;
+  bottom: 0.4rem;
+  height: calc(100% - 1rem);
+  width: auto;
+  transform: translateX(-50%);
+}
+
+.withFigure span {
+  position: absolute;
+  right: 0.4rem;
+  top: 0.1rem;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+}
+
 .identity {
   grid-area: who;
   display: flex;

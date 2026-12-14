@@ -139,6 +139,7 @@ type Me struct {
 	Wallet       *economy.Balances `json:"wallet,omitempty"`
 	Subscription *economy.Status   `json:"subscription,omitempty"`
 	Game         any               `json:"game,omitempty"`
+	Avatar       any               `json:"avatar,omitempty"`
 }
 
 func (h *Handlers) me(w http.ResponseWriter, r *http.Request) {
@@ -174,6 +175,12 @@ func (h *Handlers) me(w http.ResponseWriter, r *http.Request) {
 		out.Wallet, out.Subscription, out.Tier = &bal, &sub, sub.Tier
 		if h.svc.game != nil {
 			if out.Game, err = h.svc.game(ctx, owner.UserID); err != nil {
+				h.internal(w, err)
+				return
+			}
+		}
+		if h.svc.avatar != nil {
+			if out.Avatar, err = h.svc.avatar(ctx, owner.UserID); err != nil {
 				h.internal(w, err)
 				return
 			}

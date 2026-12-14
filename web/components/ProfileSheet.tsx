@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/client";
 import { fmt, num, title } from "@/lib/i18n";
 import type { Profile, ReferralInfo } from "@/lib/types";
+import { Avatar } from "./Avatar";
 import { LoginButton } from "./Hud";
 import { RewardChips } from "./RewardChips";
 import { useDict, useViewer } from "./providers";
@@ -44,11 +45,12 @@ export function ProfileSheet() {
   return (
     <div className={styles.sheet}>
       <section className={`panel ${styles.card}`} data-rank={p.rank} aria-labelledby="profile-name">
-        <div className={styles.emblem} aria-label={fmt(d.game.rank, { r: p.rank })}>
-          <span>{p.rank}</span>
+        <div className={`${styles.emblem} ${me.avatar?.body ? styles.withFigure : ""}`}>
+          {me.avatar?.body && <Avatar look={me.avatar} className={styles.figure} label={d.avatar.you} />}
+          <span aria-label={fmt(d.game.rank, { r: p.rank })}>{p.rank}</span>
         </div>
         <div className={styles.identity}>
-          {u.photo_url ? (
+          {me.avatar?.body ? null : u.photo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={u.photo_url} alt="" width={72} height={72} className={styles.photo} />
           ) : (
@@ -82,6 +84,14 @@ export function ProfileSheet() {
             <span style={{ width: pct + "%" }} />
           </span>
           <p className={styles.since}>{fmt(d.profile.since, { t: since })}</p>
+          <p className={styles.links}>
+            <Link href="/wardrobe" className="btn btn-quiet">
+              {d.avatar.wardrobe}
+            </Link>
+            <Link href="/shop" className="btn btn-quiet">
+              {d.avatar.shop}
+            </Link>
+          </p>
         </div>
       </section>
 

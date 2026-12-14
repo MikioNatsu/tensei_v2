@@ -100,6 +100,8 @@ export type Me = {
   wallet?: Balances;
   subscription?: Subscription;
   game?: Game;
+  /** What the user wears (signed-in users only). */
+  avatar?: Look;
 };
 
 /** Level, rank and what is waiting to be claimed (the HUD). */
@@ -115,7 +117,16 @@ export type Game = {
 
 export type Reward = { neon?: number; energy?: number; xp?: number; crystals?: number; shards?: number };
 
-export type LevelUp = { from: number; to: number; rank: string; rank_up: boolean; neon: number; energy: number };
+export type LevelUp = {
+  from: number;
+  to: number;
+  rank: string;
+  rank_up: boolean;
+  neon: number;
+  energy: number;
+  /** Milestone cosmetics granted (item keys). */
+  items?: string[];
+};
 
 export type QuestProgress = {
   id: number;
@@ -301,3 +312,47 @@ export type ContinueItem = {
 export type ApiError = { code: string; message: string; details?: unknown };
 
 export type Applied = { status: Subscription; converted_seconds: number; bonus_crystals: number };
+
+// ---- avatar + shop ----
+
+export type Slot = "body" | "skin" | "hair" | "eyes" | "top" | "bottom" | "outfit" | "shoes" | "accessory" | "aura";
+export type Rarity = "common" | "rare" | "epic" | "legendary";
+export type ItemSource = "default" | "shop" | "level" | "quest" | "vip" | "founder";
+
+/** How an item is drawn: a placeholder shape and colours, or an image layer. */
+export type ItemAssets = { shape?: string; main?: string; shade?: string; trim?: string; src?: string };
+
+export type Price = { neon?: number; crystals?: number };
+
+export type Item = {
+  key: string;
+  slot: Slot;
+  rarity: Rarity;
+  name_uz: string;
+  name_ru: string;
+  source: ItemSource;
+  price?: Price;
+  shard_ok?: boolean;
+  level_req?: number;
+  assets: ItemAssets;
+};
+
+/** slot -> item key; "" leaves an optional slot empty. */
+export type Loadout = Partial<Record<Slot, string>>;
+
+/** A resolved loadout: enough to draw the avatar. */
+export type Look = Partial<Record<string, { key: string; assets: ItemAssets }>>;
+
+export type AvatarState = { loadout: Loadout; look: Look; owned: string[]; vip: boolean };
+
+export type ShopView = {
+  week: string;
+  ends_at: string;
+  rotation: Item[];
+  permanent: Item[];
+  shards: Item[];
+  shard_price: number;
+  owned: string[];
+};
+
+export type Purchase = { item: Item; balances: Balances };
