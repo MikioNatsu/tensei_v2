@@ -457,7 +457,8 @@ export function Avatar({
   className?: string;
   label?: string;
 }) {
-  const id = useId().replace(/:/g, "");
+  // Plain ids: the markup is also used as a standalone SVG image (City).
+  const id = "av" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const clip = `${id}-cel`;
   const part = (slot: string) => look?.[slot]?.assets;
   const skin = part("skin");
@@ -486,6 +487,7 @@ export function Avatar({
   const viewBox = CROPS[crop];
   return (
     <svg
+      xmlns="http://www.w3.org/2000/svg"
       viewBox={viewBox}
       className={`${styles.avatar} ${className ?? ""}`}
       role={label ? "img" : undefined}

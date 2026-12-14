@@ -16,6 +16,7 @@ import (
 	"github.com/MikioNatsu/tensei_v2/internal/api"
 	"github.com/MikioNatsu/tensei_v2/internal/avatar"
 	"github.com/MikioNatsu/tensei_v2/internal/catalog"
+	"github.com/MikioNatsu/tensei_v2/internal/city"
 	"github.com/MikioNatsu/tensei_v2/internal/economy"
 	"github.com/MikioNatsu/tensei_v2/internal/identity"
 	"github.com/MikioNatsu/tensei_v2/internal/payments"
@@ -101,7 +102,8 @@ func run(cfg *config.Config, log *slog.Logger) error {
 			"redis":    api.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
 		},
 		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), log), play, pay, ads, progress.NewHandlers(game),
-			avatar.NewHandlers(looks)},
+			avatar.NewHandlers(looks),
+			city.NewHandlers(city.NewService(city.Options{Pool: pool, Settings: settings, Looks: looks, Game: game, Log: log}))},
 	})
 
 	srv := &http.Server{

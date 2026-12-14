@@ -95,6 +95,9 @@ type Querier interface {
 	GrantLevelItems(ctx context.Context, arg GrantLevelItemsParams) ([]string, error)
 	IncrementAnimeViews(ctx context.Context, id int64) error
 	InsertAudit(ctx context.Context, arg InsertAuditParams) error
+	InsertCitySession(ctx context.Context, arg InsertCitySessionParams) error
+	// No row when this building was already visited today.
+	InsertCityVisit(ctx context.Context, arg InsertCityVisitParams) (string, error)
 	// Returns no row when idem_key was already used (the entry was applied before).
 	InsertLedger(ctx context.Context, arg InsertLedgerParams) (int64, error)
 	InsertPayment(ctx context.Context, arg InsertPaymentParams) (Payment, error)
@@ -116,8 +119,11 @@ type Querier interface {
 	ListAnime(ctx context.Context, arg ListAnimeParams) ([]ListAnimeRow, error)
 	// Published episodes of an anime, every dub, with the studio name.
 	ListAnimeEpisodes(ctx context.Context, animeID int64) ([]ListAnimeEpisodesRow, error)
+	ListCityVisits(ctx context.Context, arg ListCityVisitsParams) ([]string, error)
 	ListEconomyConfig(ctx context.Context) ([]EconomyConfig, error)
 	ListGenres(ctx context.Context) ([]Genre, error)
+	// Recently active users for the City, newest first.
+	ListGhosts(ctx context.Context, arg ListGhostsParams) ([]ListGhostsRow, error)
 	ListItems(ctx context.Context) ([]Item, error)
 	// A user's ledger, newest first; before_id = 0 starts from the newest.
 	ListLedger(ctx context.Context, arg ListLedgerParams) ([]ListLedgerRow, error)
@@ -156,6 +162,8 @@ type Querier interface {
 	// Total of one reason a user got since a time (daily caps on amounts).
 	SumLedgerSince(ctx context.Context, arg SumLedgerSinceParams) (int64, error)
 	TouchGuest(ctx context.Context, arg TouchGuestParams) error
+	// At most one write per user every few minutes.
+	TouchUserSeen(ctx context.Context, id int64) error
 	UpsertProgress(ctx context.Context, arg UpsertProgressParams) (UpsertProgressRow, error)
 	// Creates the user on first Telegram login, refreshes profile fields afterwards.
 	UpsertTelegramUser(ctx context.Context, arg UpsertTelegramUserParams) (UpsertTelegramUserRow, error)

@@ -348,3 +348,37 @@ func validSlot(s string) bool {
 	}
 	return false
 }
+
+// Wearer is a stored loadout to show to other people.
+type Wearer struct {
+	UserID  int64
+	Loadout json.RawMessage
+	VIP     bool
+}
+
+// PublicLooks resolves loadouts for display to others (City ghosts). A
+// loadout was checked when it was saved, so only items that are gone, and VIP
+// items of a lapsed VIP, drop off.
+func (s *Service) PublicLooks(ctx context.Context, q store.Querier, ws []Wearer) (map[int64]Look, error) {
+	rows, err := q.ListItems(ctx)
+	if err != nil {
+		return nil, err
+	}
+	w := wardrobe{items: make(map[string]store.Item, len(rows)), owned: map[string]bool{}}
+	for _, r := range rows {
+		w.items[r.Key] = r
+		if r.Source != "vip" {
+			w.owned[r.Key] = true
+		}
+	}
+	out := make(map[int64]Look, len(ws))
+	for _, x := range ws {
+		var stored Loadout
+		if err := json.Unmarshal(x.Loadout, &stored); err != nil || stored == nil {
+			stored = Loadout{}
+		}
+		w.vip = x.VIP
+		out[x.UserID] = w.look(w.resolve(x.UserID, stored))
+	}
+	return out, nil
+}
