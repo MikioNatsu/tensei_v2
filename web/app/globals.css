@@ -1,7 +1,8 @@
 /*
  * Tensei design system.
  * Colour carries meaning: mint is energy only, sakura is the action you can
- * take, amber is VIP/early, cyan is information. Panels are cel-shaded: a
+ * take, amber is VIP/early, lilac is Premium, ice blue is crystals, cyan is
+ * information. Panels are cel-shaded: a
  * hard offset shadow with no blur and one cut corner, like a game menu.
  */
 :root {
@@ -18,6 +19,9 @@
   --mint: #45ffb0;
   --mint-deep: #0f8f5c;
   --amber: #ffc23d;
+  --crystal: #8fd8ff; /* crystals, the bought currency */
+  --crystal-deep: #2a6fa8;
+  --premium: #c79bff; /* the Premium tier (VIP is amber) */
   --shade: #05040f; /* cel shadow colour */
 
   --cut: 14px; /* size of the cut corner */
@@ -35,6 +39,13 @@
 * {
   box-sizing: border-box;
   margin: 0;
+}
+
+/* The reset above removes the margin that centres modal dialogs. */
+dialog:modal {
+  margin: auto;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
 }
 
 html {
@@ -147,6 +158,16 @@ h3 {
 .btn-energy {
   --btn-bg: var(--mint-deep);
   --btn-edge: #075238;
+}
+
+.btn-vip {
+  --btn-bg: #c98a00;
+  --btn-edge: #6b4800;
+}
+
+.btn-crystal {
+  --btn-bg: var(--crystal-deep);
+  --btn-edge: #133a5c;
 }
 
 .sr-only {

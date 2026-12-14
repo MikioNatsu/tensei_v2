@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiFailure } from "@/lib/client";
+import { attachStream } from "@/lib/hls";
 import { fmt } from "@/lib/i18n";
 import { countdown, dateTime } from "@/lib/time";
 import { useNow } from "@/lib/use-now";
 import type { Access, Dub, Energy, EpisodeNumber, Stream, Unlock } from "@/lib/types";
 import { EnergyGauge } from "./EnergyGauge";
 import { LoginButton } from "./Hud";
+import { Recharge } from "./Recharge";
 import { useDict, useViewer } from "./providers";
 import styles from "./Player.module.css";
 
@@ -16,7 +19,7 @@ type Phase =
   | { kind: "checking" }
   | { kind: "locked"; cost: number }
   | { kind: "broke"; cost: number; energy: Energy }
-  | { kind: "early"; until: string }
+  | { kind: "early"; until: string; crystals: number }
   | { kind: "vip" }
   | { kind: "playing"; stream: Stream }
   | { kind: "error" };
@@ -41,7 +44,7 @@ export function Player({
   const d = useDict();
   const router = useRouter();
   const search = useSearchParams();
-  const { me, ensureGuest, setEnergy } = useViewer();
+  const { me, ensureGuest, setEnergy, setWallet } = useViewer();
   const dub = dubs.find((x) => dubKey(x) === search.get("dub")) ?? dubs[0];
   // The phase belongs to one episode; a different episode starts as "checking".
   const [state, setState] = useState<{ id: number; phase: Phase }>({ id: 0, phase: { kind: "checking" } });
@@ -65,9 +68,13 @@ export function Player({
       const acc = await api<Access>(`/episodes/${id}/access`);
       if (!alive) return;
       if (acc.state === "open") await loadStream(id);
-      else if (acc.state === "early") set({ kind: "early", until: acc.expires_at ?? "" });
+      else if (acc.state === "early") set({ kind: "early", until: acc.expires_at ?? "", crystals: acc.crystals ?? 0 });
       else if (acc.state === "vip_only") set({ kind: "vip" });
-      else set({ kind: "locked", cost: acc.cost });
+      else if (acc.cost === 0) {
+        // Premium/VIP: free, no question asked.
+        await api<Unlock>(`/episodes/${id}/unlock`, { method: "POST" });
+        if (alive) await loadStream(id);
+      } else set({ kind: "locked", cost: acc.cost });
     })().catch(() => set({ kind: "error" }));
     return () => {
       alive = false;
@@ -81,15 +88,27 @@ export function Player({
    * in place of the current episode.
    */
   const currentId = dub.episode_id;
+  const [crystalNote, setCrystalNote] = useState(false);
+  const [chargedFor, setChargedFor] = useState(0);
+  const wallet = me?.wallet;
   const unlock = useCallback(
-    async (episodeId: number, cost: number): Promise<boolean> => {
+    async (episodeId: number, cost: number, pay?: "crystal"): Promise<boolean> => {
       const setPhase = (p: Phase) => setState({ id: currentId, phase: p });
       setBusy(true);
+      setCrystalNote(false);
       try {
-        const u = await api<Unlock>(`/episodes/${episodeId}/unlock`, { method: "POST" });
+        const u = await api<Unlock>(`/episodes/${episodeId}/unlock`, {
+          method: "POST",
+          body: pay ? { pay } : undefined,
+        });
         setEnergy(u.energy);
+        if (u.crystals !== undefined && wallet) setWallet({ ...wallet, crystals: u.crystals });
         return true;
       } catch (e) {
+        if (e instanceof ApiFailure && e.error.code === "not_enough_crystals") {
+          setCrystalNote(true);
+          return false;
+        }
         if (e instanceof ApiFailure && e.error.code === "not_enough_energy") {
           const det = e.error.details as { energy: Energy; need: number };
           setEnergy(det.energy);
@@ -102,11 +121,11 @@ export function Player({
         setBusy(false);
       }
     },
-    [setEnergy, currentId],
+    [setEnergy, setWallet, wallet, currentId],
   );
 
-  const onUnlock = async (cost: number) => {
-    if (await unlock(currentId, cost)) {
+  const onUnlock = async (cost: number, pay?: "crystal") => {
+    if (await unlock(currentId, cost, pay)) {
       await loadStream(currentId).catch(() => setState({ id: currentId, phase: { kind: "error" } }));
     }
   };
@@ -129,6 +148,16 @@ export function Player({
     router.replace(`/anime/${slug}/${number}${q.size ? `?${q}` : ""}`, { scroll: false });
   };
 
+  // The recharge panel shows whenever this episode costs more energy than the viewer has:
+  // after a failed unlock, or straight away when the episode opens.
+  // After a top-up it stays open for this episode, so a sponsor clip's confirmation is not cut off.
+  const liveEnergy = me?.energy;
+  const lockedCost = phase.kind === "broke" || phase.kind === "locked" ? phase.cost : 0;
+  const short =
+    phase.kind === "broke" ||
+    (phase.kind === "locked" && !!liveEnergy && !liveEnergy.unlimited && liveEnergy.current < phase.cost);
+  const showRecharge = lockedCost > 0 && (short || chargedFor === currentId);
+
   return (
     <div className={styles.player}>
       <div className={styles.stage}>
@@ -141,9 +170,20 @@ export function Player({
             unlockNext={unlock}
           />
         ) : (
-          <Gate phase={phase} number={number} busy={busy} onUnlock={onUnlock} />
+          <Gate phase={phase} number={number} busy={busy} crystalNote={crystalNote} onUnlock={onUnlock} />
         )}
       </div>
+      {showRecharge && (
+        <section className={`panel ${styles.recharge}`} aria-labelledby="recharge-title">
+          <h2 id="recharge-title">{d.recharge.title}</h2>
+          <Recharge
+            onCharged={(e) => {
+              setChargedFor(currentId);
+              if (e.current >= lockedCost) setState({ id: currentId, phase: { kind: "locked", cost: lockedCost } });
+            }}
+          />
+        </section>
+      )}
       {dubs.length > 1 && (
         <div className={styles.dubs} role="group" aria-label={d.anime.dub}>
           <span>{d.anime.dub}</span>
@@ -169,12 +209,14 @@ function Gate({
   phase,
   number,
   busy,
+  crystalNote,
   onUnlock,
 }: {
   phase: Exclude<Phase, { kind: "playing" }>;
   number: number;
   busy: boolean;
-  onUnlock: (cost: number) => void;
+  crystalNote: boolean;
+  onUnlock: (cost: number, pay?: "crystal") => void;
 }) {
   const d = useDict();
   const { me } = useViewer();
@@ -197,10 +239,37 @@ function Gate({
     );
   }
   if (phase.kind === "early") {
+    const crystals = me?.wallet?.crystals ?? 0;
     return (
       <div className={`${styles.gate} ${styles.vipGate}`}>
         <p className={styles.gateTitle}>{d.anime.early}</p>
-        <p>{fmt(d.player.early, { t: phase.until ? dateTime(phase.until, d.locale) : "" })}</p>
+        <p className={styles.gateText}>
+          {fmt(d.player.early, { t: phase.until ? dateTime(phase.until, d.locale) : "" })}
+        </p>
+        <div className={styles.gateActions}>
+          {me?.user && phase.crystals > 0 && (
+            <button type="button" className="btn btn-crystal" disabled={busy} onClick={() => onUnlock(0, "crystal")}>
+              {fmt(d.player.earlyUnlock, { c: phase.crystals })}
+            </button>
+          )}
+          <Link href="/premium" className="btn btn-vip">
+            {d.player.getVip}
+          </Link>
+        </div>
+        {me?.user && crystalNote && (
+          <p className={styles.gateText} role="alert">
+            {fmt(d.shop.notEnough, { need: phase.crystals, have: crystals })}{" "}
+            <Link href="/premium#crystals" className={styles.inlineLink}>
+              {d.recharge.buyCrystals}
+            </Link>
+          </p>
+        )}
+        {me && !me.user && (
+          <>
+            <p className={styles.gateText}>{d.player.earlyLogin}</p>
+            <LoginButton />
+          </>
+        )}
       </div>
     );
   }
@@ -208,7 +277,10 @@ function Gate({
     return (
       <div className={`${styles.gate} ${styles.vipGate}`}>
         <p className={styles.gateTitle}>{d.anime.vipOnly}</p>
-        <p>{d.player.vipOnly}</p>
+        <p className={styles.gateText}>{d.player.vipOnly}</p>
+        <Link href="/premium" className="btn btn-vip">
+          {d.player.getVip}
+        </Link>
       </div>
     );
   }
@@ -233,12 +305,6 @@ function Gate({
             <p className={styles.gateText}>
               {fmt(d.player.rechargeBody, { t: countdown(shown.next_at, now), full: countdown(shown.full_at, now) })}
             </p>
-          )}
-          {!me?.user && (
-            <>
-              <p className={styles.gateText}>{d.player.rechargeGuest}</p>
-              <LoginButton />
-            </>
           )}
         </>
       )}
@@ -269,31 +335,16 @@ function Video({
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    let destroy = () => {};
     const resume = () => {
       const p = stream.position_seconds;
       const dur = stream.duration_seconds || video.duration;
       if (p > 10 && (!dur || p < dur - 30)) video.currentTime = p;
     };
     video.addEventListener("loadedmetadata", resume, { once: true });
-    if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = stream.hls_url;
-    } else {
-      import("hls.js").then(({ default: Hls }) => {
-        if (!Hls.isSupported()) {
-          setFailed(true);
-          return;
-        }
-        const hls = new Hls({ capLevelToPlayerSize: true });
-        hls.on(Hls.Events.ERROR, (_, data) => data.fatal && setFailed(true));
-        hls.loadSource(stream.hls_url);
-        hls.attachMedia(video);
-        destroy = () => hls.destroy();
-      });
-    }
+    const detach = attachStream(video, stream.hls_url, () => setFailed(true));
     return () => {
       video.removeEventListener("loadedmetadata", resume);
-      destroy();
+      detach();
     };
   }, [stream]);
 
@@ -327,6 +378,9 @@ function Video({
     if (!nextId || !nextHref) return;
     const acc = await api<Access>(`/episodes/${nextId}/access`).catch(() => null);
     if (acc?.state === "open" || acc?.state === "early" || acc?.state === "vip_only" || !acc) {
+      router.push(nextHref);
+    } else if (acc.cost === 0) {
+      // Subscribers: free, so no confirmation (the watch page unlocks it).
       router.push(nextHref);
     } else {
       setConfirmNext(acc.cost);

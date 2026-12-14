@@ -63,6 +63,9 @@ type Plans struct {
 	CrystalPacks        []economy.CrystalPack `json:"crystal_packs"`
 	Subscriptions       []SubPlan             `json:"subscriptions"`
 	EarlyUnlockCrystals int                   `json:"early_unlock_crystals"`
+	EarlyHours          int                   `json:"early_hours"`
+	EpisodeCost         int                   `json:"episode_cost"` // energy, for the Free column
+	MaxEnergy           int                   `json:"max_energy"`   // a signed-in free user's bar
 	VIPMonthlyCrystals  int                   `json:"vip_monthly_crystals"`
 	NeonRefill          economy.NeonRefill    `json:"neon_refill"`
 	CrystalRefill       economy.CrystalRefill `json:"crystal_refill"`
@@ -82,7 +85,8 @@ func (h *Handlers) plans(w http.ResponseWriter, r *http.Request) {
 	cfg := h.svc.settings.Get(r.Context())
 	out := Plans{
 		PaymentsEnabled: h.svc.Enabled(), CrystalPacks: cfg.CrystalPacks,
-		EarlyUnlockCrystals: cfg.EarlyUnlockCrystals, VIPMonthlyCrystals: cfg.VIPMonthlyCrystals,
+		EarlyUnlockCrystals: cfg.EarlyUnlockCrystals, EarlyHours: cfg.EarlyHours,
+		EpisodeCost: cfg.EpisodeCost, MaxEnergy: cfg.MaxUser, VIPMonthlyCrystals: cfg.VIPMonthlyCrystals,
 		NeonRefill: cfg.NeonRefill, CrystalRefill: cfg.CrystalRefill, Sponsor: cfg.Sponsor, MonthDays: cfg.MonthDays,
 	}
 	for _, t := range []economy.Tier{economy.TierPremium, economy.TierVIP} {

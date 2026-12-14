@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import type { Dict } from "@/lib/i18n";
-import type { Energy, Me } from "@/lib/types";
+import type { Balances, Energy, Me, Plans } from "@/lib/types";
 
 const DictContext = createContext<Dict | null>(null);
 
@@ -21,7 +21,10 @@ type Viewer = {
   /** Makes sure a signed-out visitor has a guest identity (and energy). */
   ensureGuest: () => Promise<Me | null>;
   setEnergy: (e: Energy) => void;
+  setWallet: (b: Balances) => void;
   logout: () => Promise<void>;
+  /** Prices and limits (GET /plans), loaded once on first use. */
+  plans: () => Promise<Plans | null>;
 };
 
 const ViewerContext = createContext<Viewer | null>(null);
@@ -65,6 +68,19 @@ export function Providers({ dict, children }: { dict: Dict; children: React.Reac
     setMe((m) => (m ? { ...m, energy } : { user: null, guest: true, tier: "free", energy }));
   }, []);
 
+  const setWallet = useCallback((wallet: Balances) => {
+    setMe((m) => (m?.user ? { ...m, wallet } : m));
+  }, []);
+
+  const plansRequest = useRef<Promise<Plans | null> | null>(null);
+  const plans = useCallback(() => {
+    plansRequest.current ??= api<Plans>("/plans").catch(() => {
+      plansRequest.current = null;
+      return null;
+    });
+    return plansRequest.current;
+  }, []);
+
   const logout = useCallback(async () => {
     await api("/auth/logout", { method: "POST" }).catch(() => undefined);
     await refresh();
@@ -85,7 +101,7 @@ export function Providers({ dict, children }: { dict: Dict; children: React.Reac
   }, []);
 
   // Refetch when the next energy point is due, so every gauge ticks up.
-  const nextAt = me?.energy?.next_at;
+  const nextAt = me?.energy?.unlimited ? null : me?.energy?.next_at;
   useEffect(() => {
     if (!nextAt) return;
     const ms = new Date(nextAt).getTime() - Date.now() + 1000;
@@ -94,8 +110,8 @@ export function Providers({ dict, children }: { dict: Dict; children: React.Reac
   }, [nextAt, refresh]);
 
   const viewer = useMemo<Viewer>(
-    () => ({ me, telegramBot, refresh, ensureGuest, setEnergy, logout }),
-    [me, telegramBot, refresh, ensureGuest, setEnergy, logout],
+    () => ({ me, telegramBot, refresh, ensureGuest, setEnergy, setWallet, logout, plans }),
+    [me, telegramBot, refresh, ensureGuest, setEnergy, setWallet, logout, plans],
   );
 
   return (

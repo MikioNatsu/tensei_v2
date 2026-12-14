@@ -136,3 +136,27 @@
     bottom: 3.5rem;
   }
 }
+
+.gateActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.inlineLink {
+  color: var(--crystal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Recharge options sit under the screen, so they never crowd the video. */
+.recharge {
+  padding: 1.25rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.recharge h2 {
+  font-size: var(--step-1);
+}

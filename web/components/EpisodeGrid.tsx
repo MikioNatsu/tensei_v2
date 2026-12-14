@@ -44,9 +44,11 @@ export function EpisodeGrid({
   return (
     <ol className={styles.grid}>
       {episodes.map((e) => {
-        const early = e.early_until !== null && new Date(e.early_until).getTime() > now;
-        const state = vipOnly ? "vip" : early ? "early" : open.has(e.number) ? "open" : "locked";
-        const note = { vip: d.anime.vipOnly, early: d.anime.early, open: d.anime.open, locked: "⚡" }[state];
+        const isVip = me?.tier === "vip";
+        const early = !isVip && e.early_until !== null && new Date(e.early_until).getTime() > now;
+        const state = vipOnly && !isVip ? "vip" : open.has(e.number) ? "open" : early ? "early" : "locked";
+        const lockedNote = me?.energy?.unlimited ? "∞" : "⚡";
+        const note = { vip: d.anime.vipOnly, early: d.anime.early, open: d.anime.open, locked: lockedNote }[state];
         return (
           <li key={e.number}>
             <Link

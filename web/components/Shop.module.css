@@ -1,0 +1,292 @@
+.page {
+  display: grid;
+  gap: calc(var(--gap) * 1.5);
+}
+
+.head {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.head h1 {
+  font-size: var(--step-4);
+  text-shadow: 5px 5px 0 var(--shade);
+}
+
+.head p {
+  max-width: 52ch;
+  color: var(--haze);
+  font-size: var(--step-1);
+}
+
+.skeleton {
+  height: 520px;
+  background: var(--night-2);
+  border: 2px solid var(--line);
+}
+
+.tiers {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* Period picker: skewed tabs, like the energy cells. */
+.periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.period {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  background: var(--night-2);
+  border: 2px solid var(--line);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: var(--step--1);
+  transform: skewX(-10deg);
+  cursor: pointer;
+}
+
+.period > * {
+  transform: skewX(10deg);
+}
+
+.period[aria-checked="true"] {
+  background: var(--sakura);
+  border-color: var(--shade);
+  box-shadow: 4px 4px 0 var(--shade);
+}
+
+.save {
+  padding: 0.05rem 0.4rem;
+  background: var(--mint);
+  color: var(--shade);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+/* A tier card: cel panel with its corner wedge in the tier colour. */
+.card {
+  --tier: var(--line);
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr auto;
+  gap: 0.6rem;
+  padding: 1.5rem;
+  background: linear-gradient(225deg, var(--tier) 0 22px, transparent 22.5px), var(--panel);
+  border: 2px solid var(--tier);
+  box-shadow: 8px 8px 0 var(--shade);
+}
+
+.free {
+  --tier: var(--line);
+}
+
+.premium {
+  --tier: var(--premium);
+}
+
+.vip {
+  --tier: var(--amber);
+  background:
+    linear-gradient(225deg, var(--tier) 0 22px, transparent 22.5px),
+    radial-gradient(30rem 16rem at 100% 0%, rgb(255 194 61 / 0.14), transparent 70%), var(--panel);
+}
+
+.tier {
+  font-size: var(--step-3);
+  color: var(--tier);
+  text-shadow: 4px 4px 0 var(--shade);
+}
+
+.free .tier {
+  color: var(--haze);
+}
+
+.current {
+  justify-self: start;
+  padding: 0.15rem 0.6rem;
+  border: 2px solid var(--tier);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.free .current {
+  border-color: var(--haze);
+}
+
+.price {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: var(--step-3);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.unit {
+  font-size: var(--step-0);
+  color: var(--haze);
+}
+
+.per {
+  min-height: 1.6em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--haze);
+  font-size: 0.9rem;
+}
+
+.perks {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+}
+
+.perks li {
+  position: relative;
+  padding-left: 1.2rem;
+}
+
+.perks li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--tier);
+  transform: skewX(-18deg);
+}
+
+.free .perks li::before {
+  background: var(--haze);
+}
+
+.buy {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.5rem;
+}
+
+.balance {
+  font-size: 0.85rem;
+  color: var(--crystal);
+}
+
+.message {
+  min-height: 1.5em;
+  font-weight: 700;
+  color: var(--sakura);
+}
+
+.message[data-ok="true"] {
+  color: var(--mint);
+}
+
+.message:empty {
+  display: none;
+}
+
+.note {
+  max-width: 70ch;
+  color: var(--haze);
+  font-size: 0.9rem;
+}
+
+.crystals {
+  display: grid;
+  gap: 1.25rem;
+  scroll-margin-top: 96px;
+}
+
+.crystalsHead {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.crystalsHead h2 {
+  font-size: var(--step-2);
+  color: var(--crystal);
+  text-shadow: 3px 3px 0 var(--shade);
+}
+
+.crystalsHead p:not(.balance) {
+  color: var(--haze);
+}
+
+.packs {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - 0.5rem), 200px), 1fr));
+  gap: 1rem;
+}
+
+/* Bigger packs glow brighter (--gems 1..4). */
+.pack {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1.25rem 0.75rem;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 30%, rgb(143 216 255 / calc(0.06 * var(--gems))), transparent 70%), var(--panel);
+  border: 2px solid var(--crystal-deep);
+  box-shadow: 6px 6px 0 var(--shade);
+}
+
+.pack > :global(.btn) {
+  justify-self: stretch;
+  padding-inline: 0.5rem;
+  font-size: clamp(0.78rem, 3.4vw, 0.95rem);
+}
+
+.gem {
+  font-size: calc(1.6rem + 0.3rem * var(--gems));
+  filter: drop-shadow(0 0 calc(4px * var(--gems)) rgb(143 216 255 / 0.7));
+}
+
+.amount {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: var(--step-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.bonus {
+  padding: 0.05rem 0.5rem;
+  background: var(--mint);
+  color: var(--shade);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.packPrice {
+  font-weight: 700;
+  color: var(--haze);
+}
+
+.login {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  color: var(--haze);
+}

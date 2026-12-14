@@ -80,12 +80,34 @@ export type User = {
   founder: boolean;
 };
 
-export type Me = { user: User | null; guest: boolean; tier: string; energy: Energy | null };
+export type Tier = "free" | "premium" | "vip";
+
+export type Balances = { neon: number; crystals: number };
+
+export type Subscription = {
+  tier: Tier;
+  until: string | null;
+  premium_until: string | null;
+  vip_until: string | null;
+};
+
+export type Me = {
+  user: User | null;
+  guest: boolean;
+  tier: Tier;
+  energy: Energy | null;
+  /** Signed-in users only. */
+  wallet?: Balances;
+  subscription?: Subscription;
+};
 
 export type Access = {
   state: "open" | "locked" | "early" | "vip_only";
   expires_at?: string;
+  /** Energy to unlock; 0 = free for subscribers. */
   cost: number;
+  /** Crystals that open an early episode for a non-VIP. */
+  crystals?: number;
 };
 
 export type Unlock = {
@@ -94,7 +116,59 @@ export type Unlock = {
   spent: number;
   already: boolean;
   energy: Energy;
+  crystals?: number;
 };
+
+export type CrystalPack = { key: string; crystals: number; som: number };
+
+export type SubPlan = { tier: "premium" | "vip"; months: number; som: number; crystals: number };
+
+export type Plans = {
+  payments_enabled: boolean;
+  crystal_packs: CrystalPack[];
+  subscriptions: SubPlan[];
+  early_unlock_crystals: number;
+  early_hours: number;
+  episode_cost: number;
+  max_energy: number;
+  vip_monthly_crystals: number;
+  neon_refill: { amount: number; price: number; daily: number };
+  crystal_refill: { amount: number; price: number; full_price: number };
+  sponsor: { reward: number; daily: number; min_seconds: number };
+  month_days: number;
+};
+
+export type Payment = {
+  id: number;
+  kind: "crystals" | "subscription";
+  plan_key: string;
+  amount_som: number;
+  crystals: number;
+  tier: "" | "premium" | "vip";
+  months: number;
+  status: "pending" | "paid" | "canceled" | "expired" | "failed";
+  pay_url?: string;
+  created_at: string;
+  paid_at: string | null;
+};
+
+export type Wallet = Balances & {
+  subscription: Subscription;
+  energy: Energy;
+  neon_refill_left: number;
+};
+
+export type Refilled = { added: number; paid: number; currency: string; energy: Energy; balances: Balances };
+
+export type SponsorStart = {
+  token: string;
+  clip: { id: number; title: string; video_url: string; has_link: boolean; duration_seconds: number };
+  watch_seconds: number;
+  reward: number;
+  left_today: number;
+};
+
+export type SponsorFinish = { added: number; energy: Energy; left_today: number };
 
 export type Stream = {
   episode_id: number;
@@ -127,3 +201,5 @@ export type ContinueItem = {
 };
 
 export type ApiError = { code: string; message: string; details?: unknown };
+
+export type Applied = { status: Subscription; converted_seconds: number; bonus_crystals: number };

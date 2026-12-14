@@ -1,0 +1,89 @@
+.dialog {
+  width: min(640px, 100% - 1.5rem);
+  padding: 1.25rem;
+  color: var(--ink);
+  display: none;
+  gap: 1rem;
+}
+
+.dialog[open] {
+  display: grid;
+}
+
+.dialog::backdrop {
+  background: rgb(5 4 15 / 0.82);
+}
+
+.dialog h2 {
+  font-size: var(--step-1);
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  background: #000;
+  border: 3px solid var(--shade);
+  box-shadow: 6px 6px 0 var(--shade);
+  overflow: hidden;
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.reward {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: var(--step-3);
+  color: var(--mint);
+  text-shadow:
+    4px 4px 0 var(--shade),
+    0 0 24px rgb(69 255 176 / 0.6);
+  animation: pop 420ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.message {
+  padding: 1rem;
+  text-align: center;
+  color: var(--haze);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.timer {
+  flex: 1 1 100%;
+  font-variant-numeric: tabular-nums;
+  color: var(--haze);
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--line);
+  border-top-color: var(--mint);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}

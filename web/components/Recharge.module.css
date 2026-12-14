@@ -1,0 +1,137 @@
+.recharge {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.timer {
+  font-variant-numeric: tabular-nums;
+  color: var(--haze);
+}
+
+.options {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 0.6rem;
+}
+
+/* A game-menu row: icon slot, label, small status line. */
+.option {
+  width: 100%;
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: 2.2rem 1fr;
+  grid-template-areas: "icon label" "icon sub";
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  text-align: left;
+  background: var(--panel-2);
+  border: 2px solid var(--line);
+  box-shadow: 4px 4px 0 var(--shade);
+  cursor: pointer;
+  transition: transform 80ms ease;
+}
+
+.option:hover:not(:disabled) {
+  border-color: var(--mint);
+}
+
+.option:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--shade);
+}
+
+.option:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  background: var(--night);
+  border: 2px solid var(--mint-deep);
+  color: var(--mint);
+  font-size: 0.95rem;
+}
+
+.icon.neon {
+  border-color: var(--sakura-deep);
+  color: var(--sakura);
+}
+
+.icon.crystal {
+  border-color: var(--crystal-deep);
+}
+
+.label {
+  grid-area: label;
+  font-weight: 800;
+}
+
+.sub {
+  grid-area: sub;
+  font-size: 0.78rem;
+  color: var(--haze);
+}
+
+.balance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  font-size: 0.9rem;
+  color: var(--haze);
+}
+
+.balance b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.buy {
+  color: var(--crystal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.note {
+  min-height: 1.4em;
+  font-weight: 700;
+  color: var(--mint);
+}
+
+.note:empty {
+  display: none;
+}
+
+.guest {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  color: var(--haze);
+}
+
+/* The way out of the energy loop: VIP amber. */
+.upsell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.8rem 1rem;
+  border: 2px dashed var(--amber);
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.upsellCta {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: var(--step--1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

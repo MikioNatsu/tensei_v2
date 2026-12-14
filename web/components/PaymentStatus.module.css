@@ -1,0 +1,71 @@
+.page {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+}
+
+.card {
+  width: min(520px, 100%);
+  min-height: 280px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  background: linear-gradient(225deg, var(--line) 0 var(--cut), transparent calc(var(--cut) + 0.5px)), var(--panel);
+  border: 2px solid var(--line);
+  box-shadow: 8px 8px 0 var(--shade);
+}
+
+.card h1 {
+  font-size: var(--step-2);
+}
+
+.card p {
+  color: var(--haze);
+  max-width: 44ch;
+}
+
+.card[data-state="paid"] {
+  border-color: var(--mint);
+}
+
+.card[data-state="failed"] {
+  border-color: var(--sakura);
+}
+
+.what {
+  font-weight: 800;
+  color: var(--ink) !important;
+}
+
+.burst {
+  font-size: 3.5rem;
+  line-height: 1;
+  color: var(--amber) !important;
+  text-shadow: 4px 4px 0 var(--shade);
+  animation: pop 480ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid var(--line);
+  border-top-color: var(--crystal);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3) rotate(-20deg);
+    opacity: 0;
+  }
+}
