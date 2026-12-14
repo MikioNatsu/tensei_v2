@@ -6,7 +6,7 @@ ON CONFLICT (tg_id) DO UPDATE SET
     username     = EXCLUDED.username,
     first_name   = EXCLUDED.first_name,
     last_name    = EXCLUDED.last_name,
-    photo_url    = EXCLUDED.photo_url,
+    photo_url    = CASE WHEN EXCLUDED.photo_url <> '' THEN EXCLUDED.photo_url ELSE users.photo_url END, -- the bot has no photo
     last_seen_at = now()
 RETURNING *, (xmax = 0) AS created;
 

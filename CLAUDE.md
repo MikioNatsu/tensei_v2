@@ -3,7 +3,7 @@
 Anime streaming platform with a game layer. The spec is `docs/DESIGN.md`; read the relevant section before building a feature. If code and spec disagree, ask, then update whichever is wrong.
 
 ## Layout
-- `cmd/{api,worker,migrate}` — binaries (bot added in phase 6)
+- `cmd/{api,worker,bot,migrate}` — binaries (`bot` long-polls Telegram; run one per token)
 - `internal/platform/*` — shared infrastructure: config, db (pool, migrator, InTx), auth, httpx, ratelimit, clientip, queue, redisx, storage, tz, logx
 - `internal/store` — sqlc-generated queries (`db/queries/*.sql` → `make sqlc`); hand-written helpers go in separate files
 - `internal/<module>` — domain modules (economy, progress, catalog, social, avatar, fandub, sponsor, payments, city, admin)

@@ -228,6 +228,7 @@ const noSubscribe = () => () => {};
 /** The invite link with its rules and counts. */
 function Referral() {
   const d = useDict();
+  const { telegramBot } = useViewer();
   const [info, setInfo] = useState<ReferralInfo | null>(null);
   const [copied, setCopied] = useState(false);
   const origin = useSyncExternalStore(
@@ -282,6 +283,14 @@ function Referral() {
           {copied ? d.referral.copied : d.referral.copy}
         </button>
       </div>
+      {telegramBot && (
+        <p className={styles.muted}>
+          {d.referral.botLink}{" "}
+          <a className={styles.refBot} href={`https://t.me/${telegramBot}?start=ref_${info.code}`}>
+            t.me/{telegramBot}?start=ref_{info.code}
+          </a>
+        </p>
+      )}
       <p className={styles.muted}>{fmt(d.referral.counts, { q: info.qualified, p: info.pending })}</p>
     </section>
   );

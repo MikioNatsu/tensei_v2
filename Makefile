@@ -1,7 +1,9 @@
-.PHONY: api worker migrate status seed sqlc test test-int lint web build up down
+.PHONY: api worker bot migrate status seed sqlc test test-int lint web build up down
 
 api:      ; go run ./cmd/api
 worker:   ; go run ./cmd/worker
+# needs BOT_TOKEN; only one bot process may run per token
+bot:      ; go run ./cmd/bot
 migrate:  ; go run ./cmd/migrate up
 status:   ; go run ./cmd/migrate status
 # sample catalog for local development (refuses APP_ENV=production)
@@ -12,6 +14,6 @@ test:     ; go test -race -count=1 ./...
 test-int: ; go test -race -count=1 ./internal/platform/db/... ./internal/identity/... ./internal/playback/...
 lint:     ; test -z "$$(gofmt -l .)" && go vet ./... && cd web && npm run lint && npm run typecheck
 web:      ; cd web && npm run dev
-build:    ; for c in api worker migrate; do CGO_ENABLED=0 go build -o bin/tensei-$$c ./cmd/$$c; done
+build:    ; for c in api worker bot migrate; do CGO_ENABLED=0 go build -o bin/tensei-$$c ./cmd/$$c; done
 up:       ; docker compose up -d --build
 down:     ; docker compose down

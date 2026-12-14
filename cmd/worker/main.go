@@ -11,12 +11,14 @@ import (
 	"github.com/hibiken/asynq"
 
 	"github.com/MikioNatsu/tensei_v2/db"
+	"github.com/MikioNatsu/tensei_v2/internal/bot"
 	"github.com/MikioNatsu/tensei_v2/internal/economy"
 	"github.com/MikioNatsu/tensei_v2/internal/payments"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/config"
 	pdb "github.com/MikioNatsu/tensei_v2/internal/platform/db"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/logx"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/queue"
+	"github.com/MikioNatsu/tensei_v2/internal/platform/telegram"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
 )
 
@@ -25,6 +27,13 @@ const (
 	// settingsTTL is how long economy_config is cached.
 	settingsTTL = 30 * time.Second
 )
+
+// job is a periodic task: its schedule, type, and how often it runs (Unique
+// drops copies enqueued by other workers within that time).
+type job struct {
+	spec, task string
+	every      time.Duration
+}
 
 func main() {
 	cfg := config.Load()
@@ -67,19 +76,31 @@ func run(cfg *config.Config, log *slog.Logger) error {
 	mux.HandleFunc(queue.TypePaymentsSweep, func(ctx context.Context, _ *asynq.Task) error { return pay.Sweep(ctx) })
 	mux.HandleFunc(queue.TypeVIPBonus, func(ctx context.Context, _ *asynq.Task) error { return pay.GrantVIPBonuses(ctx) })
 
+	periodic := []job{
+		{"@every 1m", queue.TypePaymentsSweep, time.Minute},
+		{"@every 10m", queue.TypeVIPBonus, 10 * time.Minute},
+	}
+	if cfg.BotToken != "" {
+		notifier := bot.NewNotifier(bot.NotifierOptions{
+			Pool: pool, Settings: settings, TG: telegram.New(cfg.BotToken, cfg.BotAPIURL), SiteURL: cfg.SiteURL, Log: log,
+		})
+		mux.HandleFunc(queue.TypeBotNotify, func(ctx context.Context, _ *asynq.Task) error { return notifier.Run(ctx) })
+		mux.HandleFunc(queue.TypeBotCleanup, func(ctx context.Context, _ *asynq.Task) error { return notifier.Cleanup(ctx) })
+		periodic = append(periodic,
+			job{"@every 2m", queue.TypeBotNotify, 2 * time.Minute},
+			job{"@every 1h", queue.TypeBotCleanup, time.Hour},
+		)
+	} else {
+		log.Info("BOT_TOKEN not set: bot notifications are off")
+	}
+
 	// Periodic jobs. Every worker registers them; Unique drops the duplicates
 	// and the jobs are idempotent anyway.
 	sched, err := queue.NewScheduler(cfg.RedisURL)
 	if err != nil {
 		return err
 	}
-	for _, p := range []struct {
-		spec, task string
-		every      time.Duration
-	}{
-		{"@every 1m", queue.TypePaymentsSweep, time.Minute},
-		{"@every 10m", queue.TypeVIPBonus, 10 * time.Minute},
-	} {
+	for _, p := range periodic {
 		if _, err := sched.Register(p.spec, asynq.NewTask(p.task, nil), asynq.Unique(p.every-5*time.Second), asynq.MaxRetry(0)); err != nil {
 			return err
 		}

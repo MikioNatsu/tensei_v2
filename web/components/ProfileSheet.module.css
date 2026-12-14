@@ -408,3 +408,10 @@
   margin-left: auto;
   color: var(--haze);
 }
+
+.refBot {
+  color: var(--cyan);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

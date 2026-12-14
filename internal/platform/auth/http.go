@@ -12,7 +12,9 @@ const (
 	SessionCookie = "tsv2_session" // httpOnly JWT
 	MarkerCookie  = "tsv2_auth"    // readable "1": lets the UI know someone is signed in
 	GuestCookie   = "tsv2_guest"   // httpOnly signed guest id
-	GuestTTL      = 365 * 24 * time.Hour
+	// BotLoginCookie holds the browser's secret of a pending login through the bot.
+	BotLoginCookie = "tsv2_bot_login"
+	GuestTTL       = 365 * 24 * time.Hour
 )
 
 // Cookies holds cookie settings derived from the public site URL.
@@ -54,6 +56,17 @@ func (c Cookies) ClearSession(w http.ResponseWriter) {
 
 func (c Cookies) SetGuest(w http.ResponseWriter, value string) {
 	http.SetCookie(w, c.make(GuestCookie, value, GuestTTL, true))
+}
+
+// SetBotLogin keeps a pending bot login's secret in this browser for ttl.
+func (c Cookies) SetBotLogin(w http.ResponseWriter, value string, ttl time.Duration) {
+	http.SetCookie(w, c.make(BotLoginCookie, value, ttl, true))
+}
+
+func (c Cookies) ClearBotLogin(w http.ResponseWriter) {
+	ck := c.make(BotLoginCookie, "", 0, true)
+	ck.MaxAge = -1
+	http.SetCookie(w, ck)
 }
 
 type ctxKey int

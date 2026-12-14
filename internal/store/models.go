@@ -60,6 +60,34 @@ type Avatar struct {
 	UpdatedAt time.Time       `json:"updated_at"`
 }
 
+type BotLogin struct {
+	ID          int64     `json:"id"`
+	CodeHash    string    `json:"code_hash"`
+	PollHash    string    `json:"poll_hash"`
+	Device      string    `json:"device"`
+	Ref         string    `json:"ref"`
+	Status      string    `json:"status"`
+	TgID        *int64    `json:"tg_id"`
+	TgUsername  string    `json:"tg_username"`
+	TgFirstName string    `json:"tg_first_name"`
+	TgLastName  string    `json:"tg_last_name"`
+	CreatedAt   time.Time `json:"created_at"`
+	ExpiresAt   time.Time `json:"expires_at"`
+}
+
+type BotOutbox struct {
+	ID        int64      `json:"id"`
+	UserID    int64      `json:"user_id"`
+	Kind      string     `json:"kind"`
+	Dedupe    string     `json:"dedupe"`
+	Text      string     `json:"text"`
+	Button    []byte     `json:"button"`
+	CreatedAt time.Time  `json:"created_at"`
+	SentAt    *time.Time `json:"sent_at"`
+	Attempts  int32      `json:"attempts"`
+	Error     string     `json:"error"`
+}
+
 type CitySession struct {
 	ID         int64     `json:"id"`
 	UserID     *int64    `json:"user_id"`
@@ -109,6 +137,7 @@ type Episode struct {
 	EarlyUntil      *time.Time `json:"early_until"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+	TgFileID        string     `json:"tg_file_id"`
 }
 
 type EpisodeUnlock struct {
@@ -295,23 +324,26 @@ type Subscription struct {
 }
 
 type User struct {
-	ID         int64      `json:"id"`
-	TgID       int64      `json:"tg_id"`
-	Username   *string    `json:"username"`
-	FirstName  string     `json:"first_name"`
-	LastName   string     `json:"last_name"`
-	PhotoUrl   string     `json:"photo_url"`
-	Lang       string     `json:"lang"`
-	Role       string     `json:"role"`
-	Level      int32      `json:"level"`
-	TotalXp    int64      `json:"total_xp"`
-	Founder    bool       `json:"founder"`
-	ReferredBy *int64     `json:"referred_by"`
-	CreatedAt  time.Time  `json:"created_at"`
-	LastSeenAt *time.Time `json:"last_seen_at"`
-	BannedAt   *time.Time `json:"banned_at"`
-	BanReason  string     `json:"ban_reason"`
-	RefCode    *string    `json:"ref_code"`
+	ID           int64           `json:"id"`
+	TgID         int64           `json:"tg_id"`
+	Username     *string         `json:"username"`
+	FirstName    string          `json:"first_name"`
+	LastName     string          `json:"last_name"`
+	PhotoUrl     string          `json:"photo_url"`
+	Lang         string          `json:"lang"`
+	Role         string          `json:"role"`
+	Level        int32           `json:"level"`
+	TotalXp      int64           `json:"total_xp"`
+	Founder      bool            `json:"founder"`
+	ReferredBy   *int64          `json:"referred_by"`
+	CreatedAt    time.Time       `json:"created_at"`
+	LastSeenAt   *time.Time      `json:"last_seen_at"`
+	BannedAt     *time.Time      `json:"banned_at"`
+	BanReason    string          `json:"ban_reason"`
+	RefCode      *string         `json:"ref_code"`
+	BotStartedAt *time.Time      `json:"bot_started_at"`
+	BotBlockedAt *time.Time      `json:"bot_blocked_at"`
+	Notify       json.RawMessage `json:"notify"`
 }
 
 type UserItem struct {

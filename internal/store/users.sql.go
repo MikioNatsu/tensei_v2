@@ -7,11 +7,12 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 )
 
 const getUser = `-- name: GetUser :one
-SELECT id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason, ref_code FROM users WHERE id = $1
+SELECT id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason, ref_code, bot_started_at, bot_blocked_at, notify FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id int64) (User, error) {
@@ -35,12 +36,15 @@ func (q *Queries) GetUser(ctx context.Context, id int64) (User, error) {
 		&i.BannedAt,
 		&i.BanReason,
 		&i.RefCode,
+		&i.BotStartedAt,
+		&i.BotBlockedAt,
+		&i.Notify,
 	)
 	return i, err
 }
 
 const getUserByTgID = `-- name: GetUserByTgID :one
-SELECT id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason, ref_code FROM users WHERE tg_id = $1
+SELECT id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason, ref_code, bot_started_at, bot_blocked_at, notify FROM users WHERE tg_id = $1
 `
 
 func (q *Queries) GetUserByTgID(ctx context.Context, tgID int64) (User, error) {
@@ -64,6 +68,9 @@ func (q *Queries) GetUserByTgID(ctx context.Context, tgID int64) (User, error) {
 		&i.BannedAt,
 		&i.BanReason,
 		&i.RefCode,
+		&i.BotStartedAt,
+		&i.BotBlockedAt,
+		&i.Notify,
 	)
 	return i, err
 }
@@ -106,9 +113,9 @@ ON CONFLICT (tg_id) DO UPDATE SET
     username     = EXCLUDED.username,
     first_name   = EXCLUDED.first_name,
     last_name    = EXCLUDED.last_name,
-    photo_url    = EXCLUDED.photo_url,
+    photo_url    = CASE WHEN EXCLUDED.photo_url <> '' THEN EXCLUDED.photo_url ELSE users.photo_url END, -- the bot has no photo
     last_seen_at = now()
-RETURNING id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason, ref_code, (xmax = 0) AS created
+RETURNING id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason, ref_code, bot_started_at, bot_blocked_at, notify, (xmax = 0) AS created
 `
 
 type UpsertTelegramUserParams struct {
@@ -120,24 +127,27 @@ type UpsertTelegramUserParams struct {
 }
 
 type UpsertTelegramUserRow struct {
-	ID         int64      `json:"id"`
-	TgID       int64      `json:"tg_id"`
-	Username   *string    `json:"username"`
-	FirstName  string     `json:"first_name"`
-	LastName   string     `json:"last_name"`
-	PhotoUrl   string     `json:"photo_url"`
-	Lang       string     `json:"lang"`
-	Role       string     `json:"role"`
-	Level      int32      `json:"level"`
-	TotalXp    int64      `json:"total_xp"`
-	Founder    bool       `json:"founder"`
-	ReferredBy *int64     `json:"referred_by"`
-	CreatedAt  time.Time  `json:"created_at"`
-	LastSeenAt *time.Time `json:"last_seen_at"`
-	BannedAt   *time.Time `json:"banned_at"`
-	BanReason  string     `json:"ban_reason"`
-	RefCode    *string    `json:"ref_code"`
-	Created    bool       `json:"created"`
+	ID           int64           `json:"id"`
+	TgID         int64           `json:"tg_id"`
+	Username     *string         `json:"username"`
+	FirstName    string          `json:"first_name"`
+	LastName     string          `json:"last_name"`
+	PhotoUrl     string          `json:"photo_url"`
+	Lang         string          `json:"lang"`
+	Role         string          `json:"role"`
+	Level        int32           `json:"level"`
+	TotalXp      int64           `json:"total_xp"`
+	Founder      bool            `json:"founder"`
+	ReferredBy   *int64          `json:"referred_by"`
+	CreatedAt    time.Time       `json:"created_at"`
+	LastSeenAt   *time.Time      `json:"last_seen_at"`
+	BannedAt     *time.Time      `json:"banned_at"`
+	BanReason    string          `json:"ban_reason"`
+	RefCode      *string         `json:"ref_code"`
+	BotStartedAt *time.Time      `json:"bot_started_at"`
+	BotBlockedAt *time.Time      `json:"bot_blocked_at"`
+	Notify       json.RawMessage `json:"notify"`
+	Created      bool            `json:"created"`
 }
 
 // Creates the user on first Telegram login, refreshes profile fields afterwards.
@@ -168,6 +178,9 @@ func (q *Queries) UpsertTelegramUser(ctx context.Context, arg UpsertTelegramUser
 		&i.BannedAt,
 		&i.BanReason,
 		&i.RefCode,
+		&i.BotStartedAt,
+		&i.BotBlockedAt,
+		&i.Notify,
 		&i.Created,
 	)
 	return i, err
