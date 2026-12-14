@@ -31,7 +31,16 @@ type Service struct {
 	ipSalt   string
 	log      *slog.Logger
 	now      func() time.Time
+	onSignup SignupHook
+	game     GameSummary
 }
+
+// SignupHook runs inside the login transaction for a brand-new user; ref is
+// the referral code they arrived with ("" for none).
+type SignupHook func(ctx context.Context, q store.Querier, userID int64, ref string) error
+
+// GameSummary returns the game state shown in the HUD (level, rank, quests).
+type GameSummary func(ctx context.Context, userID int64) (any, error)
 
 type Options struct {
 	Pool       *pgxpool.Pool
@@ -41,6 +50,8 @@ type Options struct {
 	IPHashSalt string
 	Log        *slog.Logger
 	Now        func() time.Time // tests; defaults to time.Now
+	OnSignup   SignupHook
+	Game       GameSummary
 }
 
 func NewService(o Options) *Service {
@@ -49,7 +60,7 @@ func NewService(o Options) *Service {
 		now = time.Now
 	}
 	return &Service{pool: o.Pool, q: store.New(o.Pool), auth: o.Auth, settings: o.Settings,
-		owners: o.OwnerTgIDs, ipSalt: o.IPHashSalt, log: o.Log, now: now}
+		owners: o.OwnerTgIDs, ipSalt: o.IPHashSalt, log: o.Log, now: now, onSignup: o.OnSignup, game: o.Game}
 }
 
 // Client describes the device making a request. Values are raw; they are hashed
@@ -76,7 +87,7 @@ type LoginResult struct {
 // First login: the wallet starts full (max energy) and the signup bonus is added
 // on top, both through the ledger with idempotency keys. If the browser had a guest
 // cookie, that guest cluster is linked to the user.
-func (s *Service) LoginTelegram(ctx context.Context, tg *auth.TelegramUser, guestKey string) (LoginResult, error) {
+func (s *Service) LoginTelegram(ctx context.Context, tg *auth.TelegramUser, guestKey, ref string) (LoginResult, error) {
 	cfg := s.settings.Get(ctx)
 	now := s.now()
 	var res LoginResult
@@ -121,6 +132,12 @@ func (s *Service) LoginTelegram(ctx context.Context, tg *auth.TelegramUser, gues
 		if _, _, err := economy.GrantEnergy(ctx, q, cfg, owner, cfg.SignupBonus, now,
 			economy.Entry{Reason: "signup_bonus", IdemKey: "signup_bonus:" + id}); err != nil {
 			return err
+		}
+
+		if row.Created && s.onSignup != nil {
+			if err := s.onSignup(ctx, q, row.ID, ref); err != nil {
+				return err
+			}
 		}
 
 		if guestKey != "" {

@@ -48,7 +48,7 @@ func TestLoginStartsWithFullBarPlusBonusOnce(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
 
-	res, err := e.svc.LoginTelegram(ctx, tgUser(1001), "")
+	res, err := e.svc.LoginTelegram(ctx, tgUser(1001), "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestLoginStartsWithFullBarPlusBonusOnce(t *testing.T) {
 	}
 
 	// Logging in again grants nothing more.
-	again, err := e.svc.LoginTelegram(ctx, tgUser(1001), "")
+	again, err := e.svc.LoginTelegram(ctx, tgUser(1001), "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestLoginStartsWithFullBarPlusBonusOnce(t *testing.T) {
 func TestOwnerPromotedAndAudited(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	res, err := e.svc.LoginTelegram(ctx, tgUser(ownerTg), "")
+	res, err := e.svc.LoginTelegram(ctx, tgUser(ownerTg), "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestOwnerPromotedAndAudited(t *testing.T) {
 		t.Fatalf("audit rows = %d, want 1", n)
 	}
 	// Already owner: no second audit row.
-	if _, err := e.svc.LoginTelegram(ctx, tgUser(ownerTg), ""); err != nil {
+	if _, err := e.svc.LoginTelegram(ctx, tgUser(ownerTg), "", ""); err != nil {
 		t.Fatal(err)
 	}
 	_ = e.pool.QueryRow(ctx, `SELECT count(*) FROM audit_log WHERE action = 'role.change'`).Scan(&n)
@@ -115,14 +115,14 @@ func TestOwnerPromotedAndAudited(t *testing.T) {
 func TestBannedUserCannotLogIn(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	res, err := e.svc.LoginTelegram(ctx, tgUser(1002), "")
+	res, err := e.svc.LoginTelegram(ctx, tgUser(1002), "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.pool.Exec(ctx, `UPDATE users SET banned_at = now() WHERE id = $1`, res.User.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.svc.LoginTelegram(ctx, tgUser(1002), ""); err != identity.ErrBanned {
+	if _, err := e.svc.LoginTelegram(ctx, tgUser(1002), "", ""); err != identity.ErrBanned {
 		t.Fatalf("err = %v, want ErrBanned", err)
 	}
 }
@@ -179,7 +179,7 @@ func TestLoginClaimsGuestCluster(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := e.svc.LoginTelegram(ctx, tgUser(1003), g.Key)
+	res, err := e.svc.LoginTelegram(ctx, tgUser(1003), g.Key, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func TestLoginClaimsGuestCluster(t *testing.T) {
 		t.Fatalf("cluster user = %v, want %d", c.UserID, res.User.ID)
 	}
 	// A second account logging in from the same guest does not steal the claim.
-	res2, err := e.svc.LoginTelegram(ctx, tgUser(1004), g.Key)
+	res2, err := e.svc.LoginTelegram(ctx, tgUser(1004), g.Key, "")
 	if err != nil {
 		t.Fatal(err)
 	}

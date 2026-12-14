@@ -7,6 +7,8 @@ package store
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Anime struct {
@@ -168,6 +170,34 @@ type Payment struct {
 	UpdatedAt       time.Time       `json:"updated_at"`
 }
 
+type Quest struct {
+	ID        int32           `json:"id"`
+	Key       string          `json:"key"`
+	Kind      string          `json:"kind"`
+	Category  string          `json:"category"`
+	Type      string          `json:"type"`
+	Goal      int32           `json:"goal"`
+	Step      int32           `json:"step"`
+	Reward    json.RawMessage `json:"reward"`
+	TitleUz   string          `json:"title_uz"`
+	TitleRu   string          `json:"title_ru"`
+	StoryUz   string          `json:"story_uz"`
+	StoryRu   string          `json:"story_ru"`
+	Active    bool            `json:"active"`
+	StartsAt  *time.Time      `json:"starts_at"`
+	EndsAt    *time.Time      `json:"ends_at"`
+	CreatedAt time.Time       `json:"created_at"`
+}
+
+type Referral struct {
+	FriendID    int64      `json:"friend_id"`
+	InviterID   int64      `json:"inviter_id"`
+	Status      string     `json:"status"`
+	Reason      string     `json:"reason"`
+	QualifiedAt *time.Time `json:"qualified_at"`
+	CreatedAt   time.Time  `json:"created_at"`
+}
+
 type SponsorClip struct {
 	ID                int64      `json:"id"`
 	Title             string     `json:"title"`
@@ -191,6 +221,15 @@ type SponsorView struct {
 	StartedAt      time.Time  `json:"started_at"`
 	CreditedAt     *time.Time `json:"credited_at"`
 	ClickedAt      *time.Time `json:"clicked_at"`
+}
+
+type Streak struct {
+	UserID        int64       `json:"user_id"`
+	DayIndex      int32       `json:"day_index"`
+	LastClaimDate pgtype.Date `json:"last_claim_date"`
+	Run           int32       `json:"run"`
+	Best          int32       `json:"best"`
+	UpdatedAt     time.Time   `json:"updated_at"`
 }
 
 type Subscription struct {
@@ -225,6 +264,18 @@ type User struct {
 	LastSeenAt *time.Time `json:"last_seen_at"`
 	BannedAt   *time.Time `json:"banned_at"`
 	BanReason  string     `json:"ban_reason"`
+	RefCode    *string    `json:"ref_code"`
+}
+
+type UserQuest struct {
+	UserID    int64      `json:"user_id"`
+	QuestID   int32      `json:"quest_id"`
+	Period    string     `json:"period"`
+	Progress  int32      `json:"progress"`
+	Goal      int32      `json:"goal"`
+	DoneAt    *time.Time `json:"done_at"`
+	ClaimedAt *time.Time `json:"claimed_at"`
+	CreatedAt time.Time  `json:"created_at"`
 }
 
 type UserTier struct {
@@ -243,6 +294,7 @@ type Wallet struct {
 	EnergyAt       time.Time `json:"energy_at"`
 	EnergyBonusMax int32     `json:"energy_bonus_max"`
 	UpdatedAt      time.Time `json:"updated_at"`
+	Shards         int32     `json:"shards"`
 }
 
 type WatchProgress struct {
@@ -253,4 +305,15 @@ type WatchProgress struct {
 	DurationSeconds int32      `json:"duration_seconds"`
 	CompletedAt     *time.Time `json:"completed_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
+type XpEvent struct {
+	ID        int64     `json:"id"`
+	UserID    int64     `json:"user_id"`
+	Source    string    `json:"source"`
+	Base      int32     `json:"base"`
+	Amount    int32     `json:"amount"`
+	Ref       string    `json:"ref"`
+	IdemKey   string    `json:"idem_key"`
+	CreatedAt time.Time `json:"created_at"`
 }

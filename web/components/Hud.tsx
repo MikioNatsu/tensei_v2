@@ -24,6 +24,7 @@ export function Hud() {
         <nav className={styles.nav} aria-label={d.nav.home}>
           <Link href="/">{d.nav.home}</Link>
           <Link href="/catalog">{d.nav.catalog}</Link>
+          <Link href="/quests">{d.nav.quests}</Link>
           <Link href="/premium" className={styles.navPremium}>
             {d.nav.premium}
           </Link>
@@ -39,20 +40,43 @@ export function Hud() {
               <span aria-hidden>💎</span> {num(me.wallet.crystals)}
             </Link>
           )}
+          {me?.wallet && (
+            <Link href="/quests" className={styles.neon} aria-label={`${d.game.neon}: ${me.wallet.neon}`}>
+              <span aria-hidden className={styles.neonMark} />
+              {num(me.wallet.neon)}
+            </Link>
+          )}
+          {me?.game && <QuestBell ready={me.game.quests_ready + (me.game.streak_ready ? 1 : 0)} />}
           {me?.user ? (
             <span className={styles.player}>
-              {me.user.photo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={me.user.photo_url} alt="" width={36} height={36} className={styles.avatar} />
-              ) : (
-                <span className={styles.avatar} aria-hidden>
-                  {me.user.first_name.slice(0, 1)}
-                </span>
-              )}
+              <Link
+                href="/profile"
+                className={styles.ring}
+                style={
+                  {
+                    "--xp": `${me.game ? Math.round((me.game.xp_into / me.game.xp_next) * 100) : 0}%`,
+                  } as React.CSSProperties
+                }
+                aria-label={`${d.game.profile}: ${fmt(d.auth.level, { n: me.game?.level ?? me.user.level })}`}
+              >
+                {me.user.photo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={me.user.photo_url} alt="" width={36} height={36} className={styles.avatar} />
+                ) : (
+                  <span className={styles.avatar} aria-hidden>
+                    {me.user.first_name.slice(0, 1)}
+                  </span>
+                )}
+                {me.game && (
+                  <span className={styles.rank} data-rank={me.game.rank} aria-hidden>
+                    {me.game.rank}
+                  </span>
+                )}
+              </Link>
               <span className={styles.who}>
                 <span className={styles.name}>{me.user.first_name}</span>
                 <span className={styles.level}>
-                  {fmt(d.auth.level, { n: me.user.level })}
+                  {fmt(d.auth.level, { n: me.game?.level ?? me.user.level })}
                   {me.tier !== "free" && (
                     <span className={`${styles.badge} ${styles[me.tier]}`}>{d.tiers[me.tier]}</span>
                   )}
@@ -71,6 +95,29 @@ export function Hud() {
         </div>
       </div>
     </header>
+  );
+}
+
+/** Link to the quests page; the badge counts rewards waiting to be claimed. */
+function QuestBell({ ready }: { ready: number }) {
+  const d = useDict();
+  return (
+    <Link
+      href="/quests"
+      className={styles.bell}
+      aria-label={ready > 0 ? fmt(d.game.questsReady, { n: ready }) : d.game.quests}
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+        <path
+          d="M12 3a6 6 0 0 0-6 6v3.5L4 16v1h16v-1l-2-3.5V9a6 6 0 0 0-6-6Zm-2.5 15a2.5 2.5 0 0 0 5 0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+      </svg>
+      {ready > 0 && <span className={styles.bellCount}>{ready}</span>}
+    </Link>
   );
 }
 

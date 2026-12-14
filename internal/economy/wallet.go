@@ -187,6 +187,20 @@ func GrantEnergy(ctx context.Context, q store.Querier, cfg Config, o Owner, amou
 	return View(after, max, cfg.RegenEvery), added, nil
 }
 
+// FillEnergy tops o up to its max (never past it). With an IdemKey that was
+// already used it changes nothing. Call inside a transaction.
+func FillEnergy(ctx context.Context, q store.Querier, cfg Config, o Owner, now time.Time, en Entry) (State, int, error) {
+	e, max, err := load(ctx, q, cfg, o, true)
+	if err != nil {
+		return State{}, 0, err
+	}
+	cur := Regen(e, max, cfg.RegenEvery, now)
+	if cur.Amount >= max {
+		return View(cur, max, cfg.RegenEvery), 0, nil
+	}
+	return GrantEnergy(ctx, q, cfg, o, max-cur.Amount, now, en)
+}
+
 func insertLedger(ctx context.Context, q store.Querier, o Owner, delta, balance int64, en Entry) (bool, error) {
 	var idem *string
 	if en.IdemKey != "" {

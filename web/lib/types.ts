@@ -82,7 +82,7 @@ export type User = {
 
 export type Tier = "free" | "premium" | "vip";
 
-export type Balances = { neon: number; crystals: number };
+export type Balances = { neon: number; crystals: number; shards?: number };
 
 export type Subscription = {
   tier: Tier;
@@ -99,6 +99,104 @@ export type Me = {
   /** Signed-in users only. */
   wallet?: Balances;
   subscription?: Subscription;
+  game?: Game;
+};
+
+/** Level, rank and what is waiting to be claimed (the HUD). */
+export type Game = {
+  level: number;
+  rank: string;
+  total_xp: number;
+  xp_into: number;
+  xp_next: number;
+  quests_ready: number;
+  streak_ready: boolean;
+};
+
+export type Reward = { neon?: number; energy?: number; xp?: number; crystals?: number; shards?: number };
+
+export type LevelUp = { from: number; to: number; rank: string; rank_up: boolean; neon: number; energy: number };
+
+export type QuestProgress = {
+  id: number;
+  kind: string;
+  title_uz: string;
+  title_ru: string;
+  progress: number;
+  goal: number;
+  done: boolean;
+};
+
+/** What an action paid; shown as toasts. */
+export type Rewards = {
+  xp: number;
+  neon: number;
+  energy: number;
+  crystals: number;
+  shards: number;
+  level?: number;
+  level_up?: LevelUp;
+  neon_capped?: boolean;
+  anime_finished?: boolean;
+  quests?: QuestProgress[];
+};
+
+export type Quest = {
+  id: number;
+  kind: "daily" | "weekly" | "chain";
+  category: "watch" | "social" | "explore";
+  type: string;
+  step?: number;
+  title_uz: string;
+  title_ru: string;
+  story_uz?: string;
+  story_ru?: string;
+  progress: number;
+  goal: number;
+  reward: Reward;
+  done: boolean;
+  claimed: boolean;
+};
+
+export type Streak = {
+  day: number;
+  next: number;
+  claimed_today: boolean;
+  run: number;
+  best: number;
+  rewards: Reward[];
+  xp_base: number;
+  xp_per_day: number;
+};
+
+export type Board = {
+  daily: Quest[];
+  weekly: Quest[];
+  chain: Quest | null;
+  chain_steps: number;
+  daily_ends: string;
+  weekly_ends: string;
+  streak: Streak;
+};
+
+export type Profile = Game & {
+  stats: { episodes: number; hours: number; anime_finished: number; quests_done: number };
+  genres: { slug: string; name_uz: string; name_ru: string; episodes: number }[];
+  finished: { id: number; slug: string; title_uz: string; title_ru: string; poster_url: string; finished_at: string }[];
+  streak: Streak;
+  since: string;
+};
+
+export type ReferralInfo = {
+  code: string;
+  pending: number;
+  qualified: number;
+  min_episodes: number;
+  inviter: Reward;
+  friend: Reward;
+  bonus_friends: number;
+  bonus_days: number;
+  to_bonus: number;
 };
 
 export type Access = {

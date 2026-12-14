@@ -22,6 +22,8 @@
   --crystal: #8fd8ff; /* crystals, the bought currency */
   --crystal-deep: #2a6fa8;
   --premium: #c79bff; /* the Premium tier (VIP is amber) */
+  --neon: #d7ff3a; /* Neon, the earned currency */
+  --neon-deep: #5c7400;
   --shade: #05040f; /* cel shadow colour */
 
   --cut: 14px; /* size of the cut corner */
@@ -168,6 +170,34 @@ h3 {
 .btn-crystal {
   --btn-bg: var(--crystal-deep);
   --btn-edge: #133a5c;
+}
+
+.btn-neon {
+  --btn-bg: var(--neon-deep);
+  --btn-edge: #2f3c00;
+}
+
+/* Hunter rank colours, set on any element with data-rank. */
+[data-rank="E"] {
+  --rank: #a79fd2;
+}
+[data-rank="D"] {
+  --rank: #45ffb0;
+}
+[data-rank="C"] {
+  --rank: #2ee6ff;
+}
+[data-rank="B"] {
+  --rank: #6f8dff;
+}
+[data-rank="A"] {
+  --rank: #c79bff;
+}
+[data-rank="S"] {
+  --rank: #ffc23d;
+}
+[data-rank="SS"] {
+  --rank: #ff3d9a;
 }
 
 .sr-only {

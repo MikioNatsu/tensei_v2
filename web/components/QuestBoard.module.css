@@ -1,0 +1,343 @@
+.board {
+  display: grid;
+  gap: var(--gap);
+}
+
+.skeleton {
+  height: 420px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  opacity: 0.5;
+}
+
+.gate {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  padding: 1.5rem;
+  max-width: 560px;
+}
+
+/* Streak calendar */
+.streak {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  justify-items: start;
+}
+
+.streakHead {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.streakHead h2 {
+  font-size: var(--step-2);
+}
+
+.streakHead p {
+  color: var(--haze);
+  max-width: 60ch;
+}
+
+.runs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-weight: 700;
+}
+
+.days {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-height: 108px;
+  padding: 0.7rem 0.6rem;
+  background: var(--night-2);
+  border: 2px solid var(--line);
+  box-shadow: 4px 4px 0 var(--shade);
+}
+
+.dayNo {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.prize {
+  border-color: var(--amber);
+  background: linear-gradient(160deg, rgb(255 194 61 / 0.16), transparent 60%), var(--night-2);
+}
+
+.prize .dayNo {
+  color: var(--amber);
+}
+
+.claimed {
+  opacity: 0.55;
+}
+
+.next {
+  border-color: var(--sakura);
+  box-shadow:
+    4px 4px 0 var(--shade),
+    0 0 0 3px rgb(255 61 154 / 0.35);
+  transform: translateY(-4px);
+}
+
+.stamp {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.3rem;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--mint);
+  transform: rotate(-12deg);
+}
+
+.done {
+  font-weight: 700;
+  color: var(--mint);
+}
+
+/* The weekly story */
+.chain {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: clamp(1rem, 3vw, 2rem);
+  padding: clamp(1rem, 3vw, 1.75rem);
+  align-items: start;
+}
+
+.yuuki {
+  width: clamp(72px, 14vw, 128px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(135deg, rgb(46 230 255 / 0.35), transparent 55%),
+    linear-gradient(315deg, rgb(255 61 154 / 0.45), transparent 60%), var(--night-2);
+  border: 2px solid var(--cyan);
+  box-shadow: 5px 5px 0 var(--shade);
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 80% 100%, 0 100%);
+}
+
+.yuuki span {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.2rem, 6vw, 3.6rem);
+  color: #fff;
+  text-shadow: 3px 3px 0 var(--sakura-deep);
+}
+
+.chainBody {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.chainBody h2 {
+  font-size: var(--step-2);
+}
+
+.steps {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  width: 2.2rem;
+  height: 0.55rem;
+  background: var(--line);
+  transform: skewX(-20deg);
+}
+
+.steps .stepDone {
+  background: var(--mint);
+}
+
+.steps .stepNow {
+  background: var(--sakura);
+}
+
+.speech {
+  position: relative;
+  padding: 0.8rem 1rem;
+  background: var(--night-2);
+  border: 2px solid var(--line);
+  max-width: 62ch;
+}
+
+.speech cite {
+  display: block;
+  margin-top: 0.35rem;
+  font-style: normal;
+  font-weight: 800;
+  font-size: var(--step--1);
+  color: var(--cyan);
+}
+
+.chainDone {
+  padding: 1.25rem 1.5rem;
+  color: var(--haze);
+}
+
+/* Quest lists */
+.lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.list {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.listHead h2 {
+  font-size: var(--step-1);
+}
+
+.listHead p {
+  color: var(--haze);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.quests {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.quest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem auto;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.75rem;
+  background: var(--night-2);
+  border: 2px solid var(--line);
+}
+
+.questClaimed {
+  opacity: 0.6;
+}
+
+.questText {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.questTitle {
+  font-weight: 700;
+}
+
+.meter {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.count {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  display: block;
+  height: 8px;
+  background: var(--line);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--sakura);
+}
+
+.claimedTag {
+  font-weight: 800;
+  font-size: var(--step--1);
+  color: var(--mint);
+}
+
+@media (max-width: 720px) {
+  .days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .prize {
+    grid-column: span 2;
+  }
+  .quest {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .questText {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .days {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .prize {
+    grid-column: 1 / -1;
+  }
+  .day li {
+    padding-inline: 0.3rem;
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .chain {
+    grid-template-columns: 1fr;
+  }
+  .day {
+    min-height: 96px;
+    padding: 0.5rem 0.4rem;
+  }
+}
+
+.pageHead {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: var(--gap);
+}
+
+.pageHead h1 {
+  font-size: var(--step-3);
+}
+
+.pageHead p {
+  color: var(--haze);
+  max-width: 60ch;
+}

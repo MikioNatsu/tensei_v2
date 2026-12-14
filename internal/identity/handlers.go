@@ -108,7 +108,9 @@ func (h *Handlers) loginTelegram(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := h.svc.LoginTelegram(r.Context(), tg, auth.GuestID(r.Context()))
+	// The referral code rides in the query string: the body is exactly the
+	// signed Telegram payload.
+	res, err := h.svc.LoginTelegram(r.Context(), tg, auth.GuestID(r.Context()), r.URL.Query().Get("ref"))
 	if errors.Is(err, ErrBanned) {
 		httpx.Error(w, http.StatusForbidden, "banned", "This account is banned.")
 		return
@@ -136,6 +138,7 @@ type Me struct {
 	// Signed-in users only.
 	Wallet       *economy.Balances `json:"wallet,omitempty"`
 	Subscription *economy.Status   `json:"subscription,omitempty"`
+	Game         any               `json:"game,omitempty"`
 }
 
 func (h *Handlers) me(w http.ResponseWriter, r *http.Request) {
@@ -169,6 +172,12 @@ func (h *Handlers) me(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out.Wallet, out.Subscription, out.Tier = &bal, &sub, sub.Tier
+		if h.svc.game != nil {
+			if out.Game, err = h.svc.game(ctx, owner.UserID); err != nil {
+				h.internal(w, err)
+				return
+			}
+		}
 	}
 	if owner.Valid() {
 		st, err := economy.EnergyState(ctx, h.svc.q, cfg, owner, h.svc.now())

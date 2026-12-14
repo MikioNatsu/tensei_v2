@@ -12,24 +12,43 @@ import (
 type Querier interface {
 	ActiveGuestUnlock(ctx context.Context, arg ActiveGuestUnlockParams) (EpisodeUnlock, error)
 	ActiveUserUnlock(ctx context.Context, arg ActiveUserUnlockParams) (EpisodeUnlock, error)
+	AddUserXP(ctx context.Context, arg AddUserXPParams) (AddUserXPRow, error)
 	// Changes crystals by delta; no row when the balance would go below zero.
 	AddWalletCrystals(ctx context.Context, arg AddWalletCrystalsParams) (int64, error)
 	// Changes neon by delta; no row when the balance would go below zero.
 	AddWalletNeon(ctx context.Context, arg AddWalletNeonParams) (int64, error)
+	// Changes shards by delta; no row when the balance would go below zero.
+	AddWalletShards(ctx context.Context, arg AddWalletShardsParams) (int32, error)
+	// Moves every open quest of one type in the current periods; returns the ones that moved.
+	AdvanceQuests(ctx context.Context, arg AdvanceQuestsParams) ([]AdvanceQuestsRow, error)
+	// Released episode numbers of an anime vs the ones this user completed.
+	AnimeCompletion(ctx context.Context, arg AnimeCompletionParams) (AnimeCompletionRow, error)
 	// Links a guest cluster to the user who signed in from it (first sign-in wins).
 	ClaimCluster(ctx context.Context, arg ClaimClusterParams) error
+	// Marks a finished quest claimed; no row when it isn't done or was claimed.
+	ClaimUserQuest(ctx context.Context, arg ClaimUserQuestParams) (ClaimUserQuestRow, error)
 	ClickSponsorView(ctx context.Context, token string) (int64, error)
 	// Latest progress per anime, most recently watched first.
 	ContinueWatching(ctx context.Context, arg ContinueWatchingParams) ([]ContinueWatchingRow, error)
+	CountAssignedQuests(ctx context.Context, arg CountAssignedQuestsParams) (int32, error)
+	CountClaimedQuests(ctx context.Context, userID int64) (int32, error)
+	// Distinct episodes (anime + number, any dub) a user completed.
+	CountCompletedEpisodes(ctx context.Context, userID int64) (int32, error)
 	// How many entries of one reason a user got since a time (daily limits).
 	CountLedgerSince(ctx context.Context, arg CountLedgerSinceParams) (int64, error)
+	// Genres of an anime the user completed no other episode of since a time.
+	CountNewGenres(ctx context.Context, arg CountNewGenresParams) (int32, error)
+	CountReadyQuests(ctx context.Context, arg CountReadyQuestsParams) (int32, error)
+	CountReferrals(ctx context.Context, inviterID int64) (CountReferralsRow, error)
 	// Credited clips of one owner since a time (the daily limit).
 	CountSponsorCredits(ctx context.Context, arg CountSponsorCreditsParams) (int64, error)
+	CountXPSource(ctx context.Context, arg CountXPSourceParams) (int32, error)
 	CreateCluster(ctx context.Context, arg CreateClusterParams) (GuestCluster, error)
 	CreateGuest(ctx context.Context, arg CreateGuestParams) error
 	CreditSponsorView(ctx context.Context, arg CreditSponsorViewParams) error
 	// Users whose next monthly VIP crystal grant is due while VIP covers it.
 	DueVIPBonuses(ctx context.Context, arg DueVIPBonusesParams) ([]int64, error)
+	EnsureStreak(ctx context.Context, userID int64) error
 	EnsureUserTier(ctx context.Context, userID int64) error
 	EnsureWallet(ctx context.Context, arg EnsureWalletParams) error
 	// Pending orders older than the cutoff (or never sent to the provider) give up.
@@ -38,6 +57,10 @@ type Querier interface {
 	FindClusterByIPAndUA(ctx context.Context, arg FindClusterByIPAndUAParams) (int64, error)
 	// The webhook may name our order id or the provider's.
 	FindPaymentByOrder(ctx context.Context, arg FindPaymentByOrderParams) (Payment, error)
+	// Anime the user finished (anime_finish XP), newest first.
+	FinishedAnime(ctx context.Context, arg FinishedAnimeParams) ([]FinishedAnimeRow, error)
+	// Completed episodes per genre, most watched first.
+	GenreStats(ctx context.Context, arg GenreStatsParams) ([]GenreStatsRow, error)
 	GetAnimeBySlug(ctx context.Context, slug string) (Anime, error)
 	GetAnimeGenres(ctx context.Context, animeID int64) ([]Genre, error)
 	GetCluster(ctx context.Context, id int64) (GuestCluster, error)
@@ -46,10 +69,15 @@ type Querier interface {
 	GetGuest(ctx context.Context, key string) (Guest, error)
 	GetPayment(ctx context.Context, id int64) (Payment, error)
 	GetPaymentForUpdate(ctx context.Context, id int64) (Payment, error)
+	GetPendingReferral(ctx context.Context, friendID int64) (GetPendingReferralRow, error)
 	GetProgress(ctx context.Context, arg GetProgressParams) (WatchProgress, error)
+	GetRefCode(ctx context.Context, id int64) (*string, error)
 	GetSponsorClip(ctx context.Context, id int64) (SponsorClip, error)
 	GetSponsorViewForUpdate(ctx context.Context, token string) (GetSponsorViewForUpdateRow, error)
+	GetStreak(ctx context.Context, userID int64) (Streak, error)
+	GetStreakForUpdate(ctx context.Context, userID int64) (Streak, error)
 	GetUser(ctx context.Context, id int64) (User, error)
+	GetUserByRefCode(ctx context.Context, refCode *string) (GetUserByRefCodeRow, error)
 	GetUserByTgID(ctx context.Context, tgID int64) (User, error)
 	// Current role and whether the account may act (not banned).
 	GetUserRole(ctx context.Context, id int64) (GetUserRoleRow, error)
@@ -62,9 +90,13 @@ type Querier interface {
 	// Returns no row when idem_key was already used (the entry was applied before).
 	InsertLedger(ctx context.Context, arg InsertLedgerParams) (int64, error)
 	InsertPayment(ctx context.Context, arg InsertPaymentParams) (Payment, error)
+	InsertReferral(ctx context.Context, arg InsertReferralParams) error
 	InsertSponsorView(ctx context.Context, arg InsertSponsorViewParams) (SponsorView, error)
 	InsertSubscription(ctx context.Context, arg InsertSubscriptionParams) (Subscription, error)
 	InsertUnlock(ctx context.Context, arg InsertUnlockParams) (EpisodeUnlock, error)
+	InsertUserQuest(ctx context.Context, arg InsertUserQuestParams) error
+	// No row when idem_key was used before (the XP was granted already).
+	InsertXPEvent(ctx context.Context, arg InsertXPEventParams) (int64, error)
 	// Newest published episodes for the home page, one row per anime+number
 	// (the first dub released), newest first.
 	LatestEpisodes(ctx context.Context, lim int32) ([]LatestEpisodesRow, error)
@@ -79,24 +111,39 @@ type Querier interface {
 	ListGenres(ctx context.Context) ([]Genre, error)
 	// A user's ledger, newest first; before_id = 0 starts from the newest.
 	ListLedger(ctx context.Context, arg ListLedgerParams) ([]ListLedgerRow, error)
+	// Active quests of one kind that run at a time.
+	ListQuestPool(ctx context.Context, arg ListQuestPoolParams) ([]Quest, error)
+	// The user's quests for today (daily) and this week (weekly, chain).
+	ListUserQuests(ctx context.Context, arg ListUserQuestsParams) ([]ListUserQuestsRow, error)
 	// The next published episode number after n (any dub), preferring the same dub.
 	NextEpisodeNumber(ctx context.Context, arg NextEpisodeNumberParams) (int64, error)
 	// Pending orders to re-check with the provider, oldest first.
 	PendingPayments(ctx context.Context, arg PendingPaymentsParams) ([]Payment, error)
 	// A clip that is live and under its caps, the least shown today first.
 	PickSponsorClip(ctx context.Context, arg PickSponsorClipParams) (SponsorClip, error)
+	RaiseEnergyBonusMax(ctx context.Context, arg RaiseEnergyBonusMaxParams) error
+	ResolveReferral(ctx context.Context, arg ResolveReferralParams) error
+	SaveStreak(ctx context.Context, arg SaveStreakParams) error
 	SetClusterEnergy(ctx context.Context, arg SetClusterEnergyParams) error
 	// Changes one known key and logs old/new values. No row = unknown key.
 	SetEconomyConfig(ctx context.Context, arg SetEconomyConfigParams) (int64, error)
 	SetPaymentInvoice(ctx context.Context, arg SetPaymentInvoiceParams) error
+	// No row when the user already has a code.
+	SetRefCode(ctx context.Context, arg SetRefCodeParams) (*string, error)
+	SetReferredBy(ctx context.Context, arg SetReferredByParams) error
+	SetUserLevel(ctx context.Context, arg SetUserLevelParams) error
 	SetUserRole(ctx context.Context, arg SetUserRoleParams) error
 	SetUserTier(ctx context.Context, arg SetUserTierParams) error
 	SetWalletEnergy(ctx context.Context, arg SetWalletEnergyParams) error
 	SettlePayment(ctx context.Context, arg SettlePaymentParams) error
+	// Total of one reason a user got since a time (daily caps on amounts).
+	SumLedgerSince(ctx context.Context, arg SumLedgerSinceParams) (int64, error)
 	TouchGuest(ctx context.Context, arg TouchGuestParams) error
 	UpsertProgress(ctx context.Context, arg UpsertProgressParams) (UpsertProgressRow, error)
 	// Creates the user on first Telegram login, refreshes profile fields afterwards.
 	UpsertTelegramUser(ctx context.Context, arg UpsertTelegramUserParams) (UpsertTelegramUserRow, error)
+	// Totals for the profile: distinct episodes completed and seconds watched.
+	WatchStats(ctx context.Context, userID int64) (WatchStatsRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -1,0 +1,12 @@
+DELETE FROM economy_config WHERE key IN ('xp.ranks', 'quests.counts', 'referral.max_friend_tg_id');
+DROP INDEX IF EXISTS watch_progress_completed_idx;
+DROP TABLE IF EXISTS referrals;
+DROP TABLE IF EXISTS streaks;
+DROP TABLE IF EXISTS user_quests;
+DROP TABLE IF EXISTS quests;
+DROP TABLE IF EXISTS xp_events;
+DELETE FROM ledger WHERE currency = 'shard';
+ALTER TABLE ledger DROP CONSTRAINT ledger_currency_check;
+ALTER TABLE ledger ADD CONSTRAINT ledger_currency_check CHECK (currency IN ('neon', 'crystal', 'energy'));
+ALTER TABLE wallets DROP COLUMN IF EXISTS shards;
+ALTER TABLE users DROP COLUMN IF EXISTS ref_code;

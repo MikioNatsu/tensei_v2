@@ -1,0 +1,33 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  padding: 0.05rem 0.45rem;
+  border: 1.5px solid currentColor;
+  background: var(--night-2);
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.neon {
+  color: var(--neon);
+}
+
+.energy {
+  color: var(--mint);
+}
+
+.xp {
+  color: var(--cyan);
+}
+
+.crystal {
+  color: var(--crystal);
+}
