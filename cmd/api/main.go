@@ -79,7 +79,7 @@ func run(cfg *config.Config, log *slog.Logger) error {
 	looks := avatar.NewService(avatar.Options{Pool: pool, Settings: settings, Game: game, Log: log})
 	ident := identity.NewHandlers(identity.NewService(identity.Options{
 		Pool: pool, Auth: authm, Settings: settings, OwnerTgIDs: cfg.OwnerTgIDs, IPHashSalt: cfg.IPHashSalt, Log: log,
-		OnSignup: game.OnSignup, Game: game.Summary, Avatar: looks.LookOf,
+		OnSignup: game.OnSignup, Game: game.Summary, Avatar: looks.LookOf, BotUsername: cfg.BotUsername,
 	}), auth.CookiesFor(cfg.SiteURL))
 	play := playback.NewHandlers(playback.NewService(playback.Options{
 		Pool: pool, Settings: settings, Log: log, OnComplete: game.EpisodeCompleted,

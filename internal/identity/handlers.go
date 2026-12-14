@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -30,6 +31,8 @@ func NewHandlers(svc *Service, cookies auth.Cookies) *Handlers {
 // Mount registers the routes under /api/v1.
 func (h *Handlers) Mount(r chi.Router) {
 	r.Post("/auth/telegram", h.loginTelegram)
+	r.Post("/auth/bot", h.startBotLogin)
+	r.Get("/auth/bot", h.pollBotLogin)
 	r.Post("/auth/logout", h.logout)
 	r.Get("/me", h.me)
 	r.Post("/guest", h.guest)
@@ -122,6 +125,68 @@ func (h *Handlers) loginTelegram(w http.ResponseWriter, r *http.Request) {
 	}
 	h.cookies.SetSession(w, res.Token)
 	httpx.JSON(w, http.StatusOK, map[string]any{"user": publicUser(res.User), "created": res.Created})
+}
+
+// startBotLogin opens a login through the bot: the browser gets the t.me link
+// to open and keeps the request's secret in a cookie.
+func (h *Handlers) startBotLogin(w http.ResponseWriter, r *http.Request) {
+	if h.svc.botName == "" {
+		httpx.Error(w, http.StatusServiceUnavailable, "login_unavailable", "Login through the bot is not configured.")
+		return
+	}
+	var body struct {
+		Ref string `json:"ref"`
+	}
+	if r.ContentLength != 0 {
+		if err := httpx.Decode(w, r, &body); err != nil {
+			httpx.Error(w, http.StatusBadRequest, "bad_request", "Invalid JSON body.")
+			return
+		}
+	}
+	st, err := h.svc.StartBotLogin(r.Context(), h.svc.botName, r.UserAgent(), body.Ref)
+	if err != nil {
+		h.svc.log.Error("bot login start", "err", err)
+		httpx.Error(w, http.StatusInternalServerError, "internal", "Something went wrong.")
+		return
+	}
+	h.cookies.SetBotLogin(w, st.Secret, time.Until(st.ExpiresAt))
+	w.Header().Set("Cache-Control", "no-store")
+	httpx.JSON(w, http.StatusOK, map[string]any{"url": st.URL, "expires_at": st.ExpiresAt})
+}
+
+// pollBotLogin tells the browser whether the user confirmed in the bot; once
+// they have, it signs the browser in.
+func (h *Handlers) pollBotLogin(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	secret := ""
+	if c, err := r.Cookie(auth.BotLoginCookie); err == nil {
+		secret = c.Value
+	}
+	res, err := h.svc.PollBotLogin(r.Context(), secret, auth.GuestID(r.Context()))
+	switch {
+	case errors.Is(err, ErrBotLoginNotFound):
+		httpx.Error(w, http.StatusNotFound, "no_login", "No login is waiting in this browser.")
+		return
+	case errors.Is(err, ErrBanned):
+		h.cookies.ClearBotLogin(w)
+		httpx.Error(w, http.StatusForbidden, "banned", "This account is banned.")
+		return
+	case err != nil:
+		h.svc.log.Error("bot login poll", "err", err)
+		httpx.Error(w, http.StatusInternalServerError, "internal", "Something went wrong.")
+		return
+	}
+	if res.Status != "pending" {
+		h.cookies.ClearBotLogin(w)
+	}
+	if res.Status != "approved" {
+		httpx.JSON(w, http.StatusOK, map[string]any{"status": res.Status})
+		return
+	}
+	h.cookies.SetSession(w, res.Login.Token)
+	httpx.JSON(w, http.StatusOK, map[string]any{
+		"status": res.Status, "user": publicUser(res.Login.User), "created": res.Login.Created,
+	})
 }
 
 func (h *Handlers) logout(w http.ResponseWriter, _ *http.Request) {

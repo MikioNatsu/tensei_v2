@@ -24,6 +24,8 @@ type Querier interface {
 	AdvanceQuests(ctx context.Context, arg AdvanceQuestsParams) ([]AdvanceQuestsRow, error)
 	// Released episode numbers of an anime vs the ones this user completed.
 	AnimeCompletion(ctx context.Context, arg AnimeCompletionParams) (AnimeCompletionRow, error)
+	ApproveBotLogin(ctx context.Context, arg ApproveBotLoginParams) (int64, error)
+	BotStats(ctx context.Context, since time.Time) (BotStatsRow, error)
 	// Links a guest cluster to the user who signed in from it (first sign-in wins).
 	ClaimCluster(ctx context.Context, arg ClaimClusterParams) error
 	// Marks a finished quest claimed; no row when it isn't done or was claimed.
@@ -47,6 +49,13 @@ type Querier interface {
 	CreateCluster(ctx context.Context, arg CreateClusterParams) (GuestCluster, error)
 	CreateGuest(ctx context.Context, arg CreateGuestParams) error
 	CreditSponsorView(ctx context.Context, arg CreditSponsorViewParams) error
+	DeleteOldBotLogins(ctx context.Context, expiresAt time.Time) (int64, error)
+	// Sent rows are kept a while so their dedupe keys still stop repeats.
+	DeleteOldOutbox(ctx context.Context, createdAt time.Time) (int64, error)
+	DenyBotLogin(ctx context.Context, id int64) (int64, error)
+	// The user blocked the bot: nothing queued for them will be sent.
+	DropUserOutbox(ctx context.Context, userID int64) error
+	DueOutbox(ctx context.Context, lim int32) ([]DueOutboxRow, error)
 	// Users whose next monthly VIP crystal grant is due while VIP covers it.
 	DueVIPBonuses(ctx context.Context, arg DueVIPBonusesParams) ([]int64, error)
 	EnsureStreak(ctx context.Context, userID int64) error
@@ -62,9 +71,12 @@ type Querier interface {
 	FinishedAnime(ctx context.Context, arg FinishedAnimeParams) ([]FinishedAnimeRow, error)
 	// Completed episodes per genre, most watched first.
 	GenreStats(ctx context.Context, arg GenreStatsParams) ([]GenreStatsRow, error)
+	GetAnimeByID(ctx context.Context, id int64) (Anime, error)
 	GetAnimeBySlug(ctx context.Context, slug string) (Anime, error)
 	GetAnimeGenres(ctx context.Context, animeID int64) ([]Genre, error)
 	GetAvatar(ctx context.Context, userID int64) (json.RawMessage, error)
+	GetBotLoginByCode(ctx context.Context, codeHash string) (BotLogin, error)
+	GetBotLoginByPoll(ctx context.Context, pollHash string) (BotLogin, error)
 	GetCluster(ctx context.Context, id int64) (GuestCluster, error)
 	GetClusterForUpdate(ctx context.Context, id int64) (GuestCluster, error)
 	GetEpisode(ctx context.Context, id int64) (GetEpisodeRow, error)
@@ -95,11 +107,15 @@ type Querier interface {
 	GrantLevelItems(ctx context.Context, arg GrantLevelItemsParams) ([]string, error)
 	IncrementAnimeViews(ctx context.Context, id int64) error
 	InsertAudit(ctx context.Context, arg InsertAuditParams) error
+	// ---- website login through the bot ----
+	InsertBotLogin(ctx context.Context, arg InsertBotLoginParams) (int64, error)
 	InsertCitySession(ctx context.Context, arg InsertCitySessionParams) error
 	// No row when this building was already visited today.
 	InsertCityVisit(ctx context.Context, arg InsertCityVisitParams) (string, error)
 	// Returns no row when idem_key was already used (the entry was applied before).
 	InsertLedger(ctx context.Context, arg InsertLedgerParams) (int64, error)
+	// ---- outbox ----
+	InsertOutbox(ctx context.Context, arg InsertOutboxParams) (int64, error)
 	InsertPayment(ctx context.Context, arg InsertPaymentParams) (Payment, error)
 	InsertReferral(ctx context.Context, arg InsertReferralParams) error
 	InsertRotation(ctx context.Context, arg InsertRotationParams) error
@@ -133,8 +149,29 @@ type Querier interface {
 	ListUserItemKeys(ctx context.Context, userID int64) ([]string, error)
 	// The user's quests for today (daily) and this week (weekly, chain).
 	ListUserQuests(ctx context.Context, arg ListUserQuestsParams) ([]ListUserQuestsRow, error)
+	MarkBotBlocked(ctx context.Context, id int64) error
+	// ---- bot users ----
+	MarkBotStarted(ctx context.Context, id int64) error
+	MarkOutboxFailed(ctx context.Context, arg MarkOutboxFailedParams) error
+	MarkOutboxSent(ctx context.Context, id int64) error
 	// The next published episode number after n (any dub), preferring the same dub.
 	NextEpisodeNumber(ctx context.Context, arg NextEpisodeNumberParams) (int64, error)
+	// Free users still refilling, spent within the window: the caller works out
+	// when each wallet reaches full.
+	NotifyEnergyCandidates(ctx context.Context, arg NotifyEnergyCandidatesParams) ([]NotifyEnergyCandidatesRow, error)
+	// ---- notification scans ----
+	// Each returns the users to notify; a user gets a kind unless they turned it
+	// off (users.notify), and only after pressing Start in the bot.
+	// Episodes that became public in (since, now], for users who watched that anime.
+	NotifyEpisodeCandidates(ctx context.Context, arg NotifyEpisodeCandidatesParams) ([]NotifyEpisodeCandidatesRow, error)
+	// Users who asked to hear when the day's quests are new, active in the last week.
+	NotifyQuestCandidates(ctx context.Context, arg NotifyQuestCandidatesParams) ([]NotifyQuestCandidatesRow, error)
+	// Users whose streak breaks tonight: claimed yesterday, not yet today.
+	NotifyStreakCandidates(ctx context.Context, arg NotifyStreakCandidatesParams) ([]NotifyStreakCandidatesRow, error)
+	// Users whose Premium/VIP time runs out in (after, upto].
+	NotifySubscriptionCandidates(ctx context.Context, arg NotifySubscriptionCandidatesParams) ([]NotifySubscriptionCandidatesRow, error)
+	// Monthly VIP crystals granted since.
+	NotifyVIPCandidates(ctx context.Context, arg NotifyVIPCandidatesParams) ([]NotifyVIPCandidatesRow, error)
 	// Whether an item can be bought now: a permanent basic or in this week's rotation.
 	OnSaleThisWeek(ctx context.Context, arg OnSaleThisWeekParams) (bool, error)
 	// Pending orders to re-check with the provider, oldest first.
@@ -150,11 +187,14 @@ type Querier interface {
 	SetClusterEnergy(ctx context.Context, arg SetClusterEnergyParams) error
 	// Changes one known key and logs old/new values. No row = unknown key.
 	SetEconomyConfig(ctx context.Context, arg SetEconomyConfigParams) (int64, error)
+	SetEpisodeFileID(ctx context.Context, arg SetEpisodeFileIDParams) error
 	SetPaymentInvoice(ctx context.Context, arg SetPaymentInvoiceParams) error
 	// No row when the user already has a code.
 	SetRefCode(ctx context.Context, arg SetRefCodeParams) (*string, error)
 	SetReferredBy(ctx context.Context, arg SetReferredByParams) error
+	SetUserLang(ctx context.Context, arg SetUserLangParams) error
 	SetUserLevel(ctx context.Context, arg SetUserLevelParams) error
+	SetUserNotify(ctx context.Context, arg SetUserNotifyParams) (json.RawMessage, error)
 	SetUserRole(ctx context.Context, arg SetUserRoleParams) error
 	SetUserTier(ctx context.Context, arg SetUserTierParams) error
 	SetWalletEnergy(ctx context.Context, arg SetWalletEnergyParams) error
@@ -164,9 +204,14 @@ type Querier interface {
 	TouchGuest(ctx context.Context, arg TouchGuestParams) error
 	// At most one write per user every few minutes.
 	TouchUserSeen(ctx context.Context, id int64) error
+	// An episode sent in the bot counts as started: it shows in Continue watching
+	// and its anime's new episodes are announced to this user.
+	TouchWatchProgress(ctx context.Context, arg TouchWatchProgressParams) error
 	UpsertProgress(ctx context.Context, arg UpsertProgressParams) (UpsertProgressRow, error)
 	// Creates the user on first Telegram login, refreshes profile fields afterwards.
 	UpsertTelegramUser(ctx context.Context, arg UpsertTelegramUserParams) (UpsertTelegramUserRow, error)
+	// The browser takes the session once.
+	UseBotLogin(ctx context.Context, id int64) (int64, error)
 	UserOwnsItem(ctx context.Context, arg UserOwnsItemParams) (bool, error)
 	// Totals for the profile: distinct episodes completed and seconds watched.
 	WatchStats(ctx context.Context, userID int64) (WatchStatsRow, error)

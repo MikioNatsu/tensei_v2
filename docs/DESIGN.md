@@ -280,6 +280,8 @@ Built (phase 5): `/city` draws the street with PixiJS (imported only by the City
 - **Search + inline mode** for sharing anime.
 - Minimal admin commands only (the real admin is the web panel).
 
+Built (phase 6): `cmd/bot` long-polls Telegram (one process per token); the worker queues notifications into `bot_outbox` every 2 minutes and sends them at `notify.rules.per_second`, each with a dedupe key so a scan never repeats a message. A user who blocks the bot is marked (`users.bot_blocked_at`) and gets nothing until they press Start again. Which kinds are on by default is `notify.kinds` (new quests are off); each user toggles them with `/notify`. New-episode messages go to users who watched that anime (follows come in phase 8), when the episode becomes public to free users. **Website login through the bot** (for in-app browsers and phones where the Login Widget fails): the page gets a `t.me/<bot>?start=login_<code>` link and a secret cookie, the bot shows which browser asked and the user confirms, and the page, polling `GET /auth/bot`, receives the session once; requests expire after `bot.login_minutes`. **Watch in bot** opens the episode exactly like the website (`playback.Unlock`) and sends the video by its Telegram file id with `protect_content`; staff with the uploader role set a file id by sending the video to the bot with the caption `/setvideo <episode id>` (audited). Episodes without a file id get a link to the site. Deep links: `ref_<code>`, `a_<anime id>`, `e_<episode id>`. Staff commands: `/stats` (admin+), `/setvideo` (uploader, admin+).
+
 ---
 
 ## 13. Sponsor clips (rewarded)
@@ -396,7 +398,7 @@ ab_assignments(viewer_key, experiment, variant)
 ## 20. API (first cut)
 
 ```
-Auth      POST /auth/telegram · POST /auth/logout · GET /me · POST /guest
+Auth      POST /auth/telegram · POST|GET /auth/bot (login through the bot) · POST /auth/logout · GET /me · POST /guest
 Economy   GET /me/wallet · POST /energy/refill {kind: neon|crystal|crystal_full} · GET /me/ledger?before&limit
 Unlock    POST /episodes/{id}/unlock {pay?: crystal} → {via, expires_at, spent, energy} (402 not_enough_energy) · GET /episodes/{id}/access
           GET /episodes/{id}/stream (signed HLS) · GET /anime/{id}/unlocks (viewer's open numbers)

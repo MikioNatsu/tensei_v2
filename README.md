@@ -15,6 +15,7 @@ Needs Go 1.26, Node 22, Postgres 16 and Redis 7 (or `docker compose up -d postgr
 cp .env.example .env
 make api       # http://localhost:8080/healthz, /readyz, /api/v1/meta (applies migrations on start)
 make worker
+make bot       # the Telegram bot; needs BOT_TOKEN (one process per token)
 make web       # http://localhost:3000
 ```
 

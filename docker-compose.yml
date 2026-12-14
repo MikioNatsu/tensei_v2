@@ -1,6 +1,6 @@
 # Full stack for the VPS and for local runs: `docker compose up -d --build`.
 # Every port is bound to 127.0.0.1; nginx on the host is the only public entry.
-# Bot and ai_service are added in later phases.
+# ai_service is added in a later phase.
 
 x-go-env: &go-env
   APP_ENV: ${APP_ENV:-production}
@@ -12,6 +12,7 @@ x-go-env: &go-env
   IP_HASH_SALT: ${IP_HASH_SALT:?set IP_HASH_SALT}
   BOT_TOKEN: ${BOT_TOKEN:-}
   BOT_USERNAME: ${BOT_USERNAME:-}
+  BOT_API_URL: ${BOT_API_URL:-}
   OWNER_TG_IDS: ${OWNER_TG_IDS:-}
   INPAY_MERCHANT_ID: ${INPAY_MERCHANT_ID:-}
   INPAY_MERCHANT_TOKEN: ${INPAY_MERCHANT_TOKEN:-}
@@ -86,6 +87,15 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+
+  # The Telegram bot (long polling): exactly one replica per token.
+  bot:
+    build: .
+    command: ["tensei-bot"]
+    restart: unless-stopped
+    environment: *go-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
 
   web:
     build: ./web

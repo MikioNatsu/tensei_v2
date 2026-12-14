@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EpisodeGrid } from "@/components/EpisodeGrid";
 import { Player } from "@/components/Player";
+import { WatchInBot } from "@/components/WatchInBot";
 import { getAnime } from "@/lib/api";
 import { getDict } from "@/lib/dict";
 import { fmt, title } from "@/lib/i18n";
@@ -49,6 +50,7 @@ async function WatchContent({ params }: { params: Props["params"] }) {
           {fmt(d.anime.episode, { n: ep.number })}
           {ep.title ? `: ${ep.title}` : ""}
         </h1>
+        {ep.dubs[0] && <WatchInBot episodeId={ep.dubs[0].episode_id} className={styles.bot} />}
       </header>
       <Suspense fallback={<div className={styles.skeleton} aria-hidden />}>
         <Player slug={a.slug} number={ep.number} dubs={ep.dubs} episodes={a.episodes} />

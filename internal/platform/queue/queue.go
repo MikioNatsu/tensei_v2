@@ -17,6 +17,10 @@ const (
 	TypePaymentsSweep = "payments:sweep"
 	// TypeVIPBonus grants due monthly VIP crystals.
 	TypeVIPBonus = "subs:vip_bonus"
+	// TypeBotNotify queues and sends bot notifications.
+	TypeBotNotify = "bot:notify"
+	// TypeBotCleanup removes old outbox rows and website-login requests.
+	TypeBotCleanup = "bot:cleanup"
 )
 
 // Queues and their relative priority.

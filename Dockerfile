@@ -1,4 +1,4 @@
-# Go services: api, worker, migrate (one image, pick the binary with `command`).
+# Go services: api, worker, bot, migrate (one image, pick the binary with `command`).
 FROM golang:1.26-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -7,7 +7,7 @@ COPY . .
 ARG VERSION=dev
 ARG COMMIT=
 ENV CGO_ENABLED=0
-RUN for cmd in api worker migrate; do \
+RUN for cmd in api worker bot migrate; do \
       go build -trimpath \
         -ldflags="-s -w -X github.com/MikioNatsu/tensei_v2/internal/platform/buildinfo.Version=${VERSION} -X github.com/MikioNatsu/tensei_v2/internal/platform/buildinfo.Commit=${COMMIT}" \
         -o /out/tensei-$cmd ./cmd/$cmd; \

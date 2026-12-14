@@ -50,6 +50,31 @@ type Config struct {
 
 	// Phase 5: city.
 	CityGhosts CityGhosts
+
+	// Phase 6: bot.
+	BotLoginMinutes int             // a website login through the bot stays open this long
+	NotifyKinds     map[string]bool // notification kind -> on for users who did not choose
+	NotifyRules     NotifyRules
+}
+
+// NotifyKindList is every bot notification kind, in menu order.
+var NotifyKindList = []string{"episode", "energy", "streak", "subscription", "vip", "quests"}
+
+// NotifyRules says when reminders go out and how fast the bot sends.
+type NotifyRules struct {
+	StreakHour int   `json:"streak_hour"` // Tashkent hour of the "streak breaks tonight" reminder
+	QuestsHour int   `json:"quests_hour"` // Tashkent hour of the "new quests" note
+	SubDays    []int `json:"sub_days"`    // remind this many days before Premium/VIP ends
+	PerRun     int   `json:"per_run"`     // messages sent per worker run
+	PerSecond  int   `json:"per_second"`  // send rate (Telegram allows about 30/s)
+}
+
+// NotifyOn reports whether kind is on for a user whose own choices are prefs.
+func (c Config) NotifyOn(kind string, prefs map[string]bool) bool {
+	if v, ok := prefs[kind]; ok {
+		return v
+	}
+	return c.NotifyKinds[kind]
 }
 
 // CityGhosts bounds the ghost avatars in the City.
@@ -147,6 +172,10 @@ var Defaults = Config{
 	},
 	RotationSlots: 6,
 	CityGhosts:    CityGhosts{Max: 24, Hours: 24},
+
+	BotLoginMinutes: 5,
+	NotifyKinds:     map[string]bool{"episode": true, "energy": true, "streak": true, "subscription": true, "vip": true, "quests": false},
+	NotifyRules:     NotifyRules{StreakHour: 20, QuestsHour: 10, SubDays: []int{3, 1}, PerRun: 500, PerSecond: 20},
 }
 
 // Parse builds a Config from economy_config rows. Missing or invalid keys keep
@@ -209,6 +238,24 @@ func Parse(rows map[string]json.RawMessage) (cfg Config, problems []string) {
 	object(rows, "shop.rotation_slots", &cfg.RotationSlots, func(v int) bool { return v > 0 && v <= 24 }, &problems)
 	object(rows, "city.ghosts", &cfg.CityGhosts, func(g CityGhosts) bool {
 		return g.Max >= 0 && g.Max <= 100 && g.Hours > 0 && g.Hours <= 24*7
+	}, &problems)
+	object(rows, "bot.login_minutes", &cfg.BotLoginMinutes, func(v int) bool { return v >= 1 && v <= 60 }, &problems)
+	object(rows, "notify.kinds", &cfg.NotifyKinds, func(m map[string]bool) bool {
+		for _, k := range NotifyKindList {
+			if _, ok := m[k]; !ok {
+				return false
+			}
+		}
+		return len(m) == len(NotifyKindList)
+	}, &problems)
+	object(rows, "notify.rules", &cfg.NotifyRules, func(r NotifyRules) bool {
+		for _, d := range r.SubDays {
+			if d < 1 || d > 30 {
+				return false
+			}
+		}
+		return r.StreakHour >= 0 && r.StreakHour <= 23 && r.QuestsHour >= 0 && r.QuestsHour <= 23 &&
+			r.PerRun > 0 && r.PerRun <= 5000 && r.PerSecond > 0 && r.PerSecond <= 30
 	}, &problems)
 
 	if cfg.CompletePercent > 100 {

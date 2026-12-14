@@ -33,6 +33,8 @@ type Config struct {
 
 	BotToken    string
 	BotUsername string
+	// BotAPIURL overrides the Bot API origin (a local Bot API server, tests).
+	BotAPIURL string
 	// OwnerTgIDs get the owner role on first login.
 	OwnerTgIDs []int64
 
@@ -76,6 +78,7 @@ func Load() *Config {
 		IPHashSalt:      str("IP_HASH_SALT", ""),
 		BotToken:        str("BOT_TOKEN", ""),
 		BotUsername:     str("BOT_USERNAME", ""),
+		BotAPIURL:       str("BOT_API_URL", ""),
 		OwnerTgIDs:      ids(str("OWNER_TG_IDS", "")),
 		ShutdownTimeout: dur("SHUTDOWN_TIMEOUT", 15*time.Second),
 		InPay: InPayConfig{
