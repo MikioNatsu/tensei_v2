@@ -47,6 +47,15 @@ type Config struct {
 	// Phase 4: shop.
 	RarityPrices  map[string]Price // default item price by rarity
 	RotationSlots int              // items in the weekly rotating shop
+
+	// Phase 5: city.
+	CityGhosts CityGhosts
+}
+
+// CityGhosts bounds the ghost avatars in the City.
+type CityGhosts struct {
+	Max   int `json:"max"`
+	Hours int `json:"hours"`
 }
 
 // Price is an item price in exactly one currency.
@@ -137,6 +146,7 @@ var Defaults = Config{
 		"common": {Neon: 300}, "rare": {Neon: 1200}, "epic": {Crystals: 80}, "legendary": {Crystals: 200},
 	},
 	RotationSlots: 6,
+	CityGhosts:    CityGhosts{Max: 24, Hours: 24},
 }
 
 // Parse builds a Config from economy_config rows. Missing or invalid keys keep
@@ -197,6 +207,9 @@ func Parse(rows map[string]json.RawMessage) (cfg Config, problems []string) {
 		return true
 	}, &problems)
 	object(rows, "shop.rotation_slots", &cfg.RotationSlots, func(v int) bool { return v > 0 && v <= 24 }, &problems)
+	object(rows, "city.ghosts", &cfg.CityGhosts, func(g CityGhosts) bool {
+		return g.Max >= 0 && g.Max <= 100 && g.Hours > 0 && g.Hours <= 24*7
+	}, &problems)
 
 	if cfg.CompletePercent > 100 {
 		problems = append(problems, "watch.complete_percent: above 100")

@@ -45,6 +45,15 @@
   border-color: var(--sakura);
 }
 
+.nav .navCity {
+  color: var(--mint);
+  text-shadow: 0 0 12px rgb(69 255 176 / 0.45);
+}
+
+.nav .navCity:hover {
+  border-color: var(--mint);
+}
+
 .nav .navPremium {
   color: var(--amber);
 }
@@ -293,11 +302,15 @@
   .inner {
     gap: 0.25rem 1rem;
   }
+  /* One scrolling row of sections under the logo and status. */
   .nav {
     order: 3;
-    width: 100%;
-    flex-wrap: wrap;
-    gap: 0 1rem;
+    width: calc(100% + 2 * var(--gap));
+    margin-inline: calc(-1 * var(--gap));
+    padding-inline: var(--gap);
+    gap: 0 1.1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .nav a {
     white-space: nowrap;

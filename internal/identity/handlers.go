@@ -162,6 +162,10 @@ func (h *Handlers) me(w http.ResponseWriter, r *http.Request) {
 		}
 		pu := publicUser(u)
 		out.User, out.Guest = &pu, false
+		// Recently seen users walk the City as ghosts.
+		if err := h.svc.q.TouchUserSeen(ctx, owner.UserID); err != nil {
+			h.svc.log.Warn("touch last seen", "err", err)
+		}
 		bal, err := economy.GetBalances(ctx, h.svc.q, owner.UserID)
 		if err != nil {
 			h.internal(w, err)

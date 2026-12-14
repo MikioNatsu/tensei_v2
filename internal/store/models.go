@@ -60,6 +60,22 @@ type Avatar struct {
 	UpdatedAt time.Time       `json:"updated_at"`
 }
 
+type CitySession struct {
+	ID         int64     `json:"id"`
+	UserID     *int64    `json:"user_id"`
+	GuestID    *string   `json:"guest_id"`
+	AudioGroup string    `json:"audio_group"`
+	Seconds    int32     `json:"seconds"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+type CityVisit struct {
+	UserID    int64       `json:"user_id"`
+	Day       pgtype.Date `json:"day"`
+	Building  string      `json:"building"`
+	VisitedAt time.Time   `json:"visited_at"`
+}
+
 type EconomyConfig struct {
 	Key         string          `json:"key"`
 	Value       json.RawMessage `json:"value"`

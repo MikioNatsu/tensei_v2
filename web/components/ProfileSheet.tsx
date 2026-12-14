@@ -14,7 +14,7 @@ import styles from "./ProfileSheet.module.css";
 /** GET /me/profile as a character sheet. */
 export function ProfileSheet() {
   const d = useDict();
-  const { me } = useViewer();
+  const { me, logout } = useViewer();
   const signedIn = !!me?.user;
   const [p, setP] = useState<Profile | null>(null);
   const [failed, setFailed] = useState(false);
@@ -91,6 +91,9 @@ export function ProfileSheet() {
             <Link href="/shop" className="btn btn-quiet">
               {d.avatar.shop}
             </Link>
+            <button type="button" className={`btn btn-quiet ${styles.logout}`} onClick={logout}>
+              {d.auth.logout}
+            </button>
           </p>
         </div>
       </section>

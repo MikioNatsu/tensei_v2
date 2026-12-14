@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { CityDoor } from "@/components/city/CityDoor";
 import { ContinueRow } from "@/components/ContinueRow";
 import { PosterArt, PosterCard, Row } from "@/components/Poster";
 import { getAnime, latestEpisodes, listAnime } from "@/lib/api";
@@ -14,6 +15,7 @@ export default function Home() {
       <Suspense fallback={<div className={styles.heroSkeleton} aria-hidden />}>
         <Featured />
       </Suspense>
+      <CityDoor />
       <ContinueRow />
       <Suspense fallback={<div className={styles.rowSkeleton} aria-hidden />}>
         <Rows />

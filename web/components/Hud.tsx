@@ -14,7 +14,7 @@ import styles from "./Hud.module.css";
 /** The game HUD on top of every page: navigation, energy, the player. */
 export function Hud() {
   const d = useDict();
-  const { me, logout } = useViewer();
+  const { me } = useViewer();
 
   return (
     <header className={styles.hud}>
@@ -23,6 +23,9 @@ export function Hud() {
           TENSEI
         </Link>
         <nav className={styles.nav} aria-label={d.nav.home}>
+          <Link href="/city" className={styles.navCity}>
+            {d.nav.city}
+          </Link>
           <Link href="/catalog">{d.nav.catalog}</Link>
           <Link href="/quests">{d.nav.quests}</Link>
           <Link href="/shop">{d.nav.shop}</Link>
@@ -87,9 +90,6 @@ export function Hud() {
                   )}
                 </span>
               </span>
-              <button type="button" className={styles.link} onClick={logout}>
-                {d.auth.logout}
-              </button>
             </span>
           ) : (
             me && <LoginButton compact />

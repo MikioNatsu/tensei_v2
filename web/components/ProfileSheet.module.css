@@ -403,3 +403,8 @@
     grid-template-columns: 6rem 1fr 2rem;
   }
 }
+
+.logout {
+  margin-left: auto;
+  color: var(--haze);
+}

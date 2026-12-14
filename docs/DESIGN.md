@@ -257,6 +257,8 @@ Built (phase 4): the weekly rotation is picked on its first view from the non-pe
 - **Audio**: synthwave BGM + UI SFX. **A/B test**: group A muted by default, group B music on after first tap. Metric: city session length + return rate.
 - **Landing**: fast mode; big "Enter the City" button in header/home; user setting "Open City by default".
 
+Built (phase 5): `/city` draws the street with PixiJS (imported only by the City page) and falls back to the still hub with `prefers-reduced-motion` or when WebGL fails. Avatars are drawn to images from the same SVG renderer as everywhere else. Ghosts are up to `city.ghosts.max` users seen in the last `city.ghosts.hours` (from `/me`, at most once per 5 minutes), never the viewer or banned users. Doors are counted once per building per Tashkent day (`POST /city/visit`, quest type `city_visit`). The music group is a stable hash of the user or guest id; a first-time visitor gets a guest identity on entry so they are in the test. `POST /city/session` (sent with `sendBeacon` on leave) stores the visit length with the group, for session length and return rate. The guild, café and newsstand open in phase 8. "Open City by default" is a browser setting: home sends the viewer to `/city` once per tab.
+
 ---
 
 ## 11. Fast mode, player, comments, profile
