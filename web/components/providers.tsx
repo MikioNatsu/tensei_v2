@@ -3,7 +3,28 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import type { Dict } from "@/lib/i18n";
-import type { Balances, Energy, Me, Plans } from "@/lib/types";
+import type { Balances, Energy, Me, Plans, Rewards } from "@/lib/types";
+import { MAX_TOASTS, rewardToasts, Toasts, type ToastItem } from "./Toasts";
+
+const REF_KEY = "tsv2_ref";
+const TOAST_MS = 4500;
+
+/** The referral code a visitor arrived with (?ref=), kept until they sign in. */
+export function storedRef(): string {
+  try {
+    return localStorage.getItem(REF_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function clearStoredRef() {
+  try {
+    localStorage.removeItem(REF_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 const DictContext = createContext<Dict | null>(null);
 
@@ -25,6 +46,8 @@ type Viewer = {
   logout: () => Promise<void>;
   /** Prices and limits (GET /plans), loaded once on first use. */
   plans: () => Promise<Plans | null>;
+  /** Shows what an action paid as toasts and refreshes the HUD. */
+  celebrate: (r: Rewards | null | undefined) => void;
 };
 
 const ViewerContext = createContext<Viewer | null>(null);
@@ -37,6 +60,8 @@ export function useViewer(): Viewer {
 
 export function Providers({ dict, children }: { dict: Dict; children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastSeq = useRef(0);
   const [telegramBot, setTelegramBot] = useState("");
   const guestRequest = useRef<Promise<Me | null> | null>(null);
 
@@ -81,6 +106,20 @@ export function Providers({ dict, children }: { dict: Dict; children: React.Reac
     return plansRequest.current;
   }, []);
 
+  const dismiss = useCallback((id: number) => setToasts((ts) => ts.filter((t) => t.id !== id)), []);
+
+  const celebrate = useCallback(
+    (r: Rewards | null | undefined) => {
+      if (!r) return;
+      const items = rewardToasts(r, dict, dict.lang).map((t) => ({ ...t, id: ++toastSeq.current }));
+      if (items.length === 0) return;
+      setToasts((ts) => [...ts, ...items].slice(-MAX_TOASTS));
+      for (const t of items) setTimeout(() => dismiss(t.id), TOAST_MS);
+      void refresh();
+    },
+    [dict, dismiss, refresh],
+  );
+
   const logout = useCallback(async () => {
     await api("/auth/logout", { method: "POST" }).catch(() => undefined);
     await refresh();
@@ -92,6 +131,15 @@ export function Providers({ dict, children }: { dict: Dict; children: React.Reac
     api<Me>("/me")
       .then((m) => alive && setMe(m))
       .catch(() => alive && setMe({ user: null, guest: true, tier: "free", energy: null }));
+    // Remember an invite code until the visitor signs in with Telegram.
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref && /^[a-z0-9]{4,32}$/.test(ref)) {
+      try {
+        localStorage.setItem(REF_KEY, ref);
+      } catch {
+        /* storage unavailable */
+      }
+    }
     api<{ telegram_bot?: string }>("/meta")
       .then((m) => alive && setTelegramBot(m.telegram_bot ?? ""))
       .catch(() => undefined);
@@ -110,13 +158,16 @@ export function Providers({ dict, children }: { dict: Dict; children: React.Reac
   }, [nextAt, refresh]);
 
   const viewer = useMemo<Viewer>(
-    () => ({ me, telegramBot, refresh, ensureGuest, setEnergy, setWallet, logout, plans }),
-    [me, telegramBot, refresh, ensureGuest, setEnergy, setWallet, logout, plans],
+    () => ({ me, telegramBot, refresh, ensureGuest, setEnergy, setWallet, logout, plans, celebrate }),
+    [me, telegramBot, refresh, ensureGuest, setEnergy, setWallet, logout, plans, celebrate],
   );
 
   return (
     <DictContext.Provider value={dict}>
-      <ViewerContext.Provider value={viewer}>{children}</ViewerContext.Provider>
+      <ViewerContext.Provider value={viewer}>
+        {children}
+        <Toasts items={toasts} onDismiss={dismiss} />
+      </ViewerContext.Provider>
     </DictContext.Provider>
   );
 }

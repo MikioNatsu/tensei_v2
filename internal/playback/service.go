@@ -40,7 +40,8 @@ type Service struct {
 	log      *slog.Logger
 	now      func() time.Time
 	// tierOf resolves the viewer's tier (tests may override it).
-	tierOf func(ctx context.Context, o economy.Owner) (economy.Tier, error)
+	tierOf     func(ctx context.Context, o economy.Owner) (economy.Tier, error)
+	onComplete CompleteHook
 }
 
 type Options struct {
@@ -49,10 +50,17 @@ type Options struct {
 	Log      *slog.Logger
 	Now      func() time.Time
 	TierOf   func(ctx context.Context, o economy.Owner) (economy.Tier, error)
+	// OnComplete runs in the transaction that first marks an episode
+	// completed for a user (XP, Neon, quests); its result is returned to the
+	// player as Progress.Rewards.
+	OnComplete CompleteHook
 }
 
+// CompleteHook is called once per user and episode when it is first completed.
+type CompleteHook func(ctx context.Context, q store.Querier, userID int64, e store.GetEpisodeRow, now time.Time) (any, error)
+
 func NewService(o Options) *Service {
-	s := &Service{pool: o.Pool, q: store.New(o.Pool), settings: o.Settings, log: o.Log, now: o.Now, tierOf: o.TierOf}
+	s := &Service{pool: o.Pool, q: store.New(o.Pool), settings: o.Settings, log: o.Log, now: o.Now, tierOf: o.TierOf, onComplete: o.OnComplete}
 	if s.now == nil {
 		s.now = time.Now
 	}
@@ -291,8 +299,9 @@ type Progress struct {
 	DurationSeconds int32      `json:"duration_seconds"`
 	CompletedAt     *time.Time `json:"completed_at"`
 	// NewlyCompleted is true only for the report that first crossed the
-	// completion threshold (quests and XP hook in here later).
+	// completion threshold; Rewards is what that paid (see CompleteHook).
 	NewlyCompleted bool `json:"newly_completed"`
+	Rewards        any  `json:"rewards,omitempty"`
 }
 
 // ErrBadProgress: position/duration out of range.
@@ -322,17 +331,29 @@ func (s *Service) SaveProgress(ctx context.Context, userID int64, e store.GetEpi
 	if int64(position)*100 >= int64(cfg.CompletePercent)*int64(duration) {
 		completed = &now
 	}
-	row, err := s.q.UpsertProgress(ctx, store.UpsertProgressParams{
-		UserID: userID, EpisodeID: e.ID, AnimeID: e.AnimeID,
-		PositionSeconds: position, DurationSeconds: duration, CompletedAt: completed,
+	var out Progress
+	err = db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		row, err := q.UpsertProgress(ctx, store.UpsertProgressParams{
+			UserID: userID, EpisodeID: e.ID, AnimeID: e.AnimeID,
+			PositionSeconds: position, DurationSeconds: duration, CompletedAt: completed,
+		})
+		if err != nil {
+			return err
+		}
+		out = Progress{
+			PositionSeconds: row.PositionSeconds, DurationSeconds: row.DurationSeconds, CompletedAt: row.CompletedAt,
+			NewlyCompleted: completed != nil && row.CompletedAt != nil && row.CompletedAt.Equal(now),
+		}
+		if out.NewlyCompleted && s.onComplete != nil {
+			out.Rewards, err = s.onComplete(ctx, q, userID, e, now)
+		}
+		return err
 	})
 	if err != nil {
 		return Progress{}, err
 	}
-	return Progress{
-		PositionSeconds: row.PositionSeconds, DurationSeconds: row.DurationSeconds, CompletedAt: row.CompletedAt,
-		NewlyCompleted: completed != nil && row.CompletedAt != nil && row.CompletedAt.Equal(now),
-	}, nil
+	return out, nil
 }
 
 // ContinueWatching lists the user's most recently watched anime.

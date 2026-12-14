@@ -124,7 +124,7 @@ func (q *Queries) GetClusterForUpdate(ctx context.Context, id int64) (GuestClust
 }
 
 const getWallet = `-- name: GetWallet :one
-SELECT user_id, neon, crystals, energy, energy_at, energy_bonus_max, updated_at FROM wallets WHERE user_id = $1
+SELECT user_id, neon, crystals, energy, energy_at, energy_bonus_max, updated_at, shards FROM wallets WHERE user_id = $1
 `
 
 func (q *Queries) GetWallet(ctx context.Context, userID int64) (Wallet, error) {
@@ -138,12 +138,13 @@ func (q *Queries) GetWallet(ctx context.Context, userID int64) (Wallet, error) {
 		&i.EnergyAt,
 		&i.EnergyBonusMax,
 		&i.UpdatedAt,
+		&i.Shards,
 	)
 	return i, err
 }
 
 const getWalletForUpdate = `-- name: GetWalletForUpdate :one
-SELECT user_id, neon, crystals, energy, energy_at, energy_bonus_max, updated_at FROM wallets WHERE user_id = $1 FOR UPDATE
+SELECT user_id, neon, crystals, energy, energy_at, energy_bonus_max, updated_at, shards FROM wallets WHERE user_id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetWalletForUpdate(ctx context.Context, userID int64) (Wallet, error) {
@@ -157,6 +158,7 @@ func (q *Queries) GetWalletForUpdate(ctx context.Context, userID int64) (Wallet,
 		&i.EnergyAt,
 		&i.EnergyBonusMax,
 		&i.UpdatedAt,
+		&i.Shards,
 	)
 	return i, err
 }

@@ -40,6 +40,9 @@ type Config struct {
 	CrystalRefill       CrystalRefill
 	Sponsor             SponsorRule
 	PendingHours        int // unpaid orders expire after this
+
+	// Phase 3: game layer.
+	Game Game
 }
 
 // CrystalPack is a crystal bundle sold for so'm.
@@ -112,6 +115,8 @@ var Defaults = Config{
 	CrystalRefill:       CrystalRefill{Amount: 3, Price: 15, FullPrice: 25},
 	Sponsor:             SponsorRule{Reward: 3, Daily: 2, MinSeconds: 15},
 	PendingHours:        24,
+
+	Game: DefaultGame,
 }
 
 // Parse builds a Config from economy_config rows. Missing or invalid keys keep
@@ -162,6 +167,7 @@ func Parse(rows map[string]json.RawMessage) (cfg Config, problems []string) {
 	posInt("subs.vip_monthly_crystals", &cfg.VIPMonthlyCrystals)
 	posInt("payments.pending_hours", &cfg.PendingHours)
 	parseMoney(rows, &cfg, &problems)
+	parseGame(rows, &cfg.Game, &problems)
 
 	if cfg.CompletePercent > 100 {
 		problems = append(problems, "watch.complete_percent: above 100")

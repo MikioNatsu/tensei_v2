@@ -11,7 +11,7 @@ import (
 )
 
 const getUser = `-- name: GetUser :one
-SELECT id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason FROM users WHERE id = $1
+SELECT id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason, ref_code FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id int64) (User, error) {
@@ -34,12 +34,13 @@ func (q *Queries) GetUser(ctx context.Context, id int64) (User, error) {
 		&i.LastSeenAt,
 		&i.BannedAt,
 		&i.BanReason,
+		&i.RefCode,
 	)
 	return i, err
 }
 
 const getUserByTgID = `-- name: GetUserByTgID :one
-SELECT id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason FROM users WHERE tg_id = $1
+SELECT id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason, ref_code FROM users WHERE tg_id = $1
 `
 
 func (q *Queries) GetUserByTgID(ctx context.Context, tgID int64) (User, error) {
@@ -62,6 +63,7 @@ func (q *Queries) GetUserByTgID(ctx context.Context, tgID int64) (User, error) {
 		&i.LastSeenAt,
 		&i.BannedAt,
 		&i.BanReason,
+		&i.RefCode,
 	)
 	return i, err
 }
@@ -106,7 +108,7 @@ ON CONFLICT (tg_id) DO UPDATE SET
     last_name    = EXCLUDED.last_name,
     photo_url    = EXCLUDED.photo_url,
     last_seen_at = now()
-RETURNING id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason, (xmax = 0) AS created
+RETURNING id, tg_id, username, first_name, last_name, photo_url, lang, role, level, total_xp, founder, referred_by, created_at, last_seen_at, banned_at, ban_reason, ref_code, (xmax = 0) AS created
 `
 
 type UpsertTelegramUserParams struct {
@@ -134,6 +136,7 @@ type UpsertTelegramUserRow struct {
 	LastSeenAt *time.Time `json:"last_seen_at"`
 	BannedAt   *time.Time `json:"banned_at"`
 	BanReason  string     `json:"ban_reason"`
+	RefCode    *string    `json:"ref_code"`
 	Created    bool       `json:"created"`
 }
 
@@ -164,6 +167,7 @@ func (q *Queries) UpsertTelegramUser(ctx context.Context, arg UpsertTelegramUser
 		&i.LastSeenAt,
 		&i.BannedAt,
 		&i.BanReason,
+		&i.RefCode,
 		&i.Created,
 	)
 	return i, err

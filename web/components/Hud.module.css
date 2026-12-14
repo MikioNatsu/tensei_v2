@@ -83,6 +83,94 @@
   border-color: var(--crystal);
 }
 
+.neon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--neon-deep);
+  background: var(--night-2);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--neon);
+}
+
+.neon:hover {
+  border-color: var(--neon);
+}
+
+/* A small lit tube: the Neon coin. */
+.neonMark {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--neon);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--neon);
+}
+
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--line);
+  background: var(--night-2);
+  color: var(--haze);
+}
+
+.bell:hover {
+  color: var(--ink);
+  border-color: var(--sakura);
+}
+
+.bellCount {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  background: var(--sakura);
+  border: 2px solid var(--shade);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* The XP ring around the avatar fills with progress inside the level. */
+.ring {
+  position: relative;
+  padding: 3px;
+  background: conic-gradient(var(--cyan) var(--xp, 0%), var(--line) 0);
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 75% 100%, 0 100%);
+}
+
+.ring .avatar {
+  border-color: var(--night);
+}
+
+.rank {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  min-width: 20px;
+  padding: 0 3px;
+  background: var(--rank, var(--haze));
+  border: 2px solid var(--shade);
+  color: var(--shade);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.62rem;
+  line-height: 16px;
+  text-align: center;
+}
+
 .badge {
   margin-left: 0.4rem;
   padding: 0 0.35rem;
@@ -198,6 +286,11 @@
   .nav {
     order: 3;
     width: 100%;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+  .nav a {
+    white-space: nowrap;
   }
   .status {
     gap: 0.4rem 0.75rem;
@@ -216,7 +309,8 @@
   .player .link {
     display: none;
   }
-  .crystals {
+  .crystals,
+  .neon {
     padding: 0.2rem 0.4rem;
   }
 }

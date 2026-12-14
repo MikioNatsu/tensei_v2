@@ -8,7 +8,7 @@ import { attachStream } from "@/lib/hls";
 import { fmt } from "@/lib/i18n";
 import { countdown, dateTime } from "@/lib/time";
 import { useNow } from "@/lib/use-now";
-import type { Access, Dub, Energy, EpisodeNumber, Stream, Unlock } from "@/lib/types";
+import type { Access, Dub, Energy, EpisodeNumber, Rewards, Stream, Unlock } from "@/lib/types";
 import { EnergyGauge } from "./EnergyGauge";
 import { LoginButton } from "./Hud";
 import { Recharge } from "./Recharge";
@@ -325,6 +325,7 @@ function Video({
 }) {
   const d = useDict();
   const router = useRouter();
+  const { celebrate } = useViewer();
   const ref = useRef<HTMLVideoElement>(null);
   const lastSent = useRef(0);
   const [time, setTime] = useState(0);
@@ -355,16 +356,18 @@ function Video({
       const nowMs = Date.now();
       if (!force && nowMs - lastSent.current < PROGRESS_EVERY_MS) return;
       lastSent.current = nowMs;
-      api("/watch/progress", {
+      api<{ newly_completed: boolean; rewards?: Rewards }>("/watch/progress", {
         method: "POST",
         body: {
           episode_id: stream.episode_id,
           position_seconds: Math.floor(video.currentTime),
           duration_seconds: Math.floor(video.duration),
         },
-      }).catch(() => undefined);
+      })
+        .then((p) => p.newly_completed && celebrate(p.rewards))
+        .catch(() => undefined);
     },
-    [canSaveProgress, stream.episode_id],
+    [canSaveProgress, stream.episode_id, celebrate],
   );
 
   useEffect(() => {

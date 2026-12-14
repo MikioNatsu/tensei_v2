@@ -96,7 +96,7 @@ Timer to next charge · Watch sponsor clip (+3) · Quests (shows open ones) · N
 | Streak D1 / D3 / D5 | 20 / 30 / 50 |
 | Level up | 20 × level (cap 500) |
 | Referral (inviter) | +50 |
-| **Daily earn cap** | **400** (quests/levels excluded from cap ❓) |
+| **Daily earn cap** | **400**, from watching only (quests, streak, level-ups and referrals are not capped) |
 
 Sinks: Common/Rare cosmetics, +3⚡ refill (150, 2/day).
 
@@ -290,7 +290,7 @@ Shop: permanent basics + **weekly rotating 6 slots**. Other sources: level miles
 
 - Guest identity = signed cookie **+ IP hash + device fingerprint**; energy is kept on the linked set, so clearing cookies doesn't refill it.
 - Registration = **Telegram login only**.
-- Referral qualifies only if the friend watched 3 episodes and the Telegram account looks older than 30 days (estimated from Telegram ID range ❓).
+- Referral qualifies only if the friend watched 3 episodes and the Telegram account looks old enough: an admin sets the highest Telegram ID that counts as old (`referral.max_friend_tg_id`; 0 turns the check off) and moves it up over time.
 - Daily caps on Neon/XP sources; suspicious accounts (many guests per IP, reward spikes) flagged in admin.
 
 ---
@@ -312,10 +312,10 @@ Sections: Dashboard · Catalog (anime, episodes, HLS status, early window, VIP-e
 ## 17. Open questions ❓
 
 1. Unlock window: 48h after paying 3⚡ — OK? (You answered "3 energy" to this question, so I kept 48h as the default.)
-2. Should quest/level Neon count toward the 400/day cap?
+2. ~~Should quest/level Neon count toward the 400/day cap?~~ Decided: only watching counts.
 3. Shards: 4 shards = 1 Epic of choice — OK?
 4. Migration of tenseigo **gacha cards** and old **cosmetics frames**: convert cards to Neon? keep frames as Legacy items?
-5. Referral "account older than 30 days" can only be estimated from the Telegram ID. Acceptable, or drop that check?
+5. ~~Referral "account older than 30 days"~~ Decided: an admin-set Telegram ID limit (see §14).
 6. Fandub paid content (phase 2): does Bloom/Premium/VIP unlock studio-paid episodes? (In tenseigo it didn't.)
 
 ---

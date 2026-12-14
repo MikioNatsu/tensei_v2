@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, ApiFailure } from "@/lib/client";
-import { useDict, useViewer } from "./providers";
+import { clearStoredRef, storedRef, useDict, useViewer } from "./providers";
 
 declare global {
   interface Window {
@@ -24,7 +24,10 @@ export function TelegramLogin({ onDone }: { onDone?: () => void }) {
     const el = box.current;
     if (!el || !telegramBot) return;
     window.__tenseiTelegramAuth = (user) => {
-      api("/auth/telegram", { method: "POST", body: user })
+      // The invite code goes in the query: the body is exactly what Telegram signed.
+      const ref = storedRef();
+      api("/auth/telegram" + (ref ? "?ref=" + encodeURIComponent(ref) : ""), { method: "POST", body: user })
+        .then(() => clearStoredRef())
         .then(() => refresh())
         .then(() => onDone?.())
         .catch((e: unknown) => setError(e instanceof ApiFailure ? d.auth.loginFailed : d.common.error));
