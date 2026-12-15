@@ -23,6 +23,11 @@ x-go-env: &go-env
   S3_SECRET_KEY: ${S3_SECRET_KEY:-}
   S3_BUCKET: ${S3_BUCKET:-}
   S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
+  # Without S3, uploaded episodes live in the shared media volume and the API
+  # serves their HLS at MEDIA_URL.
+  MEDIA_DIR: /data/media
+  MEDIA_URL: ${MEDIA_URL:-https://tensei.uz/media}
+  MEDIA_MAX_UPLOAD_MB: ${MEDIA_MAX_UPLOAD_MB:-4096}
   MIGRATE_ON_START: "false" # the migrate service runs first
 
 services:
@@ -70,6 +75,7 @@ services:
       <<: *go-env
       PORT: "8080"
     ports: ["127.0.0.1:8080:8080"]
+    volumes: [media:/data/media]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -84,6 +90,7 @@ services:
     command: ["tensei-worker"]
     restart: unless-stopped
     environment: *go-env
+    volumes: [media:/data/media]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -108,3 +115,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  media:

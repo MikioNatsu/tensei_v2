@@ -21,6 +21,14 @@ ORDER BY u.last_seen_at DESC
 LIMIT @lim;
 
 -- name: TouchUserSeen :exec
--- At most one write per user every few minutes.
-UPDATE users SET last_seen_at = now()
-WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes');
+-- last_seen_at moves at most every few minutes; the Tashkent day is marked
+-- active once (admin DAU). The data-modifying CTE always runs.
+WITH seen AS (
+    UPDATE users SET last_seen_at = now()
+    WHERE id = @id::bigint AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes')
+    RETURNING id
+)
+INSERT INTO user_days (day, user_id)
+SELECT d.day, @id::bigint FROM (SELECT (now() AT TIME ZONE 'Asia/Tashkent')::date AS day) d
+WHERE NOT EXISTS (SELECT 1 FROM user_days x WHERE x.day = d.day AND x.user_id = @id::bigint)
+ON CONFLICT DO NOTHING;

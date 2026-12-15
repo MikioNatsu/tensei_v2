@@ -21,6 +21,8 @@ const (
 	TypeBotNotify = "bot:notify"
 	// TypeBotCleanup removes old outbox rows and website-login requests.
 	TypeBotCleanup = "bot:cleanup"
+	// TypeMediaTranscode turns an uploaded episode source into HLS.
+	TypeMediaTranscode = "media:transcode"
 )
 
 // Queues and their relative priority.

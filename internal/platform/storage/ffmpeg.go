@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 )
 
 type VideoProcessor interface {
@@ -64,4 +65,18 @@ func (p *ffmpegProcessor) GenerateThumbnail(ctx context.Context, inputPath, outp
 		return fmt.Errorf("ffmpeg thumbnail failed: %s: %w", string(out), err)
 	}
 	return nil
+}
+
+// Probe returns a video's duration in whole seconds (ffprobe).
+func Probe(ctx context.Context, inputPath string) (int, error) {
+	out, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-show_entries", "format=duration",
+		"-of", "default=noprint_wrappers=1:nokey=1", inputPath).Output()
+	if err != nil {
+		return 0, fmt.Errorf("ffprobe: %w", err)
+	}
+	var secs float64
+	if _, err := fmt.Sscanf(strings.TrimSpace(string(out)), "%g", &secs); err != nil {
+		return 0, fmt.Errorf("ffprobe duration %q: %w", strings.TrimSpace(string(out)), err)
+	}
+	return int(secs + 0.5), nil
 }

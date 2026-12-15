@@ -14,7 +14,9 @@ RUN for cmd in api worker bot migrate; do \
     done
 
 FROM alpine:3.22
-RUN apk add --no-cache ca-certificates ffmpeg && adduser -S -H app
+# ffmpeg/ffprobe: the worker transcodes uploaded episodes to HLS.
+RUN apk add --no-cache ca-certificates ffmpeg && adduser -S -H app \
+    && mkdir -p /data/media && chown app /data/media
 COPY --from=build /out/ /usr/local/bin/
 USER app
 EXPOSE 8080

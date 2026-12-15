@@ -10,10 +10,12 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/MikioNatsu/tensei_v2/internal/economy"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/db"
+	"github.com/MikioNatsu/tensei_v2/internal/platform/tz"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
 )
 
@@ -186,6 +188,14 @@ func (s *Service) Unlock(ctx context.Context, o economy.Owner, e store.GetEpisod
 		out.Via, out.ExpiresAt, out.Spent = u.Via, u.ExpiresAt, cost
 		return nil
 	})
+	if errors.Is(err, economy.ErrNotEnoughEnergy) {
+		// The "energy wall": how often viewers run dry (admin analytics).
+		if cerr := s.q.BumpDailyCounter(context.WithoutCancel(ctx), store.BumpDailyCounterParams{
+			Day: pgDate(now), Key: CounterEnergyWall,
+		}); cerr != nil {
+			s.log.Warn("energy wall counter", "err", cerr)
+		}
+	}
 	return out, err
 }
 
@@ -366,4 +376,12 @@ func ptrIf(v int64) *int64 {
 		return &v
 	}
 	return nil
+}
+
+// CounterEnergyWall is the daily_counters key for "not enough energy" hits.
+const CounterEnergyWall = "energy_wall"
+
+func pgDate(t time.Time) pgtype.Date {
+	d, _ := time.Parse(time.DateOnly, tz.DayKey(t))
+	return pgtype.Date{Time: d, Valid: true}
 }

@@ -16,3 +16,6 @@ web/*.tsbuildinfo
 
 # Local Redis snapshot (redis-server started in the repo folder)
 dump.rdb
+
+# Local media store (MEDIA_DIR)
+/data/

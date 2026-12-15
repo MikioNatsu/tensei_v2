@@ -39,6 +39,7 @@ type Config struct {
 	OwnerTgIDs []int64
 
 	S3    S3Config
+	Media MediaConfig
 	InPay InPayConfig
 
 	ShutdownTimeout time.Duration
@@ -63,6 +64,14 @@ type S3Config struct {
 	PublicURL       string // CDN base, e.g. https://cdn.tensei.uz
 }
 
+// MediaConfig is where uploaded videos and their HLS output go when S3 is not
+// configured (development): a local directory the API serves at URL.
+type MediaConfig struct {
+	Dir         string
+	URL         string // public base of Dir, e.g. http://localhost:8080/media
+	MaxUploadMB int64  // largest source video accepted
+}
+
 // Load reads the environment. Call Validate before serving traffic.
 func Load() *Config {
 	loadDotEnv(".env")
@@ -81,6 +90,11 @@ func Load() *Config {
 		BotAPIURL:       str("BOT_API_URL", ""),
 		OwnerTgIDs:      ids(str("OWNER_TG_IDS", "")),
 		ShutdownTimeout: dur("SHUTDOWN_TIMEOUT", 15*time.Second),
+		Media: MediaConfig{
+			Dir:         str("MEDIA_DIR", "data/media"),
+			URL:         strings.TrimRight(str("MEDIA_URL", "http://localhost:8080/media"), "/"),
+			MaxUploadMB: int64(num("MEDIA_MAX_UPLOAD_MB", 4096)),
+		},
 		InPay: InPayConfig{
 			MerchantID:    str("INPAY_MERCHANT_ID", ""),
 			MerchantToken: str("INPAY_MERCHANT_TOKEN", ""),
