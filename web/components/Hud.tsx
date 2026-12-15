@@ -32,6 +32,11 @@ export function Hud() {
           <Link href="/premium" className={styles.navPremium}>
             {d.nav.premium}
           </Link>
+          {me?.user && me.user.role !== "user" && (
+            <Link href="/admin" className={styles.navAdmin}>
+              {d.nav.admin}
+            </Link>
+          )}
         </nav>
         <div className={styles.status}>
           {me?.energy && <EnergyButton />}
