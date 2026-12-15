@@ -41,6 +41,8 @@ jobs:
         with:
           sqlc-version: "1.31.1"
       - run: cd db && sqlc diff
+      - name: ffmpeg (the media transcode test uses it)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: test (unit + integration, race)
         run: go test -race -count=1 ./...
       - name: build

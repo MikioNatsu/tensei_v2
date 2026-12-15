@@ -76,7 +76,7 @@ func (q *Queries) GetAnimeGenres(ctx context.Context, animeID int64) ([]Genre, e
 }
 
 const getEpisode = `-- name: GetEpisode :one
-SELECT e.id, e.anime_id, e.fandub_id, e.number, e.title, e.hls_url, e.duration_seconds, e.op_start, e.op_end, e.ed_start, e.status, e.released_at, e.early_until, e.created_at, e.updated_at, e.tg_file_id, a.slug AS anime_slug, a.access_tier, a.archived_at AS anime_archived_at
+SELECT e.id, e.anime_id, e.fandub_id, e.number, e.title, e.hls_url, e.duration_seconds, e.op_start, e.op_end, e.ed_start, e.status, e.released_at, e.early_until, e.created_at, e.updated_at, e.tg_file_id, e.media_state, e.media_error, e.source_key, a.slug AS anime_slug, a.access_tier, a.archived_at AS anime_archived_at
 FROM episodes e JOIN anime a ON a.id = e.anime_id
 WHERE e.id = $1
 `
@@ -98,6 +98,9 @@ type GetEpisodeRow struct {
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 	TgFileID        string     `json:"tg_file_id"`
+	MediaState      string     `json:"media_state"`
+	MediaError      string     `json:"media_error"`
+	SourceKey       string     `json:"source_key"`
 	AnimeSlug       string     `json:"anime_slug"`
 	AccessTier      string     `json:"access_tier"`
 	AnimeArchivedAt *time.Time `json:"anime_archived_at"`
@@ -123,6 +126,9 @@ func (q *Queries) GetEpisode(ctx context.Context, id int64) (GetEpisodeRow, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TgFileID,
+		&i.MediaState,
+		&i.MediaError,
+		&i.SourceKey,
 		&i.AnimeSlug,
 		&i.AccessTier,
 		&i.AnimeArchivedAt,

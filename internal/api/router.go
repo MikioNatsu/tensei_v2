@@ -46,6 +46,8 @@ type Deps struct {
 	Checks map[string]Pinger
 	// Modules mount under /api/v1, in order.
 	Modules []Module
+	// Mounts are extra handlers by path prefix (local media files in development).
+	Mounts map[string]http.Handler
 }
 
 // NewRouter returns the root handler.
@@ -83,6 +85,10 @@ func NewRouter(d Deps) http.Handler {
 			m.Mount(r)
 		}
 	})
+
+	for prefix, h := range d.Mounts {
+		r.Mount(prefix, h)
+	}
 
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "Not found.")

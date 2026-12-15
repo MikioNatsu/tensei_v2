@@ -104,6 +104,12 @@ type CityVisit struct {
 	VisitedAt time.Time   `json:"visited_at"`
 }
 
+type DailyCounter struct {
+	Day pgtype.Date `json:"day"`
+	Key string      `json:"key"`
+	N   int64       `json:"n"`
+}
+
 type EconomyConfig struct {
 	Key         string          `json:"key"`
 	Value       json.RawMessage `json:"value"`
@@ -138,6 +144,16 @@ type Episode struct {
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 	TgFileID        string     `json:"tg_file_id"`
+	MediaState      string     `json:"media_state"`
+	MediaError      string     `json:"media_error"`
+	SourceKey       string     `json:"source_key"`
+}
+
+type EpisodeDailyStat struct {
+	EpisodeID int64       `json:"episode_id"`
+	Day       pgtype.Date `json:"day"`
+	Starts    int32       `json:"starts"`
+	Completes int32       `json:"completes"`
 }
 
 type EpisodeUnlock struct {
@@ -153,11 +169,20 @@ type EpisodeUnlock struct {
 }
 
 type Fandub struct {
-	ID        int64     `json:"id"`
-	Slug      string    `json:"slug"`
-	Name      string    `json:"name"`
-	AvatarUrl string    `json:"avatar_url"`
-	Verified  bool      `json:"verified"`
+	ID          int64      `json:"id"`
+	Slug        string     `json:"slug"`
+	Name        string     `json:"name"`
+	AvatarUrl   string     `json:"avatar_url"`
+	Verified    bool       `json:"verified"`
+	CreatedAt   time.Time  `json:"created_at"`
+	Description string     `json:"description"`
+	ArchivedAt  *time.Time `json:"archived_at"`
+}
+
+type FandubMember struct {
+	FandubID  int64     `json:"fandub_id"`
+	UserID    int64     `json:"user_id"`
+	Role      string    `json:"role"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -344,6 +369,11 @@ type User struct {
 	BotStartedAt *time.Time      `json:"bot_started_at"`
 	BotBlockedAt *time.Time      `json:"bot_blocked_at"`
 	Notify       json.RawMessage `json:"notify"`
+}
+
+type UserDay struct {
+	Day    pgtype.Date `json:"day"`
+	UserID int64       `json:"user_id"`
 }
 
 type UserItem struct {

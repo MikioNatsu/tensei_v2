@@ -13,20 +13,24 @@ import (
 	"time"
 
 	"github.com/MikioNatsu/tensei_v2/db"
+	"github.com/MikioNatsu/tensei_v2/internal/admin"
 	"github.com/MikioNatsu/tensei_v2/internal/api"
 	"github.com/MikioNatsu/tensei_v2/internal/avatar"
 	"github.com/MikioNatsu/tensei_v2/internal/catalog"
 	"github.com/MikioNatsu/tensei_v2/internal/city"
 	"github.com/MikioNatsu/tensei_v2/internal/economy"
 	"github.com/MikioNatsu/tensei_v2/internal/identity"
+	"github.com/MikioNatsu/tensei_v2/internal/media"
 	"github.com/MikioNatsu/tensei_v2/internal/payments"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/auth"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/buildinfo"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/config"
 	pdb "github.com/MikioNatsu/tensei_v2/internal/platform/db"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/logx"
+	"github.com/MikioNatsu/tensei_v2/internal/platform/queue"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/ratelimit"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/redisx"
+	"github.com/MikioNatsu/tensei_v2/internal/platform/storage"
 	"github.com/MikioNatsu/tensei_v2/internal/playback"
 	"github.com/MikioNatsu/tensei_v2/internal/progress"
 	"github.com/MikioNatsu/tensei_v2/internal/sponsor"
@@ -85,9 +89,27 @@ func run(cfg *config.Config, log *slog.Logger) error {
 		Pool: pool, Settings: settings, Log: log, OnComplete: game.EpisodeCompleted,
 	}), ident.Viewer)
 	provider, sig := payments.ProviderFromConfig(cfg, log)
-	pay := payments.NewHandlers(payments.NewService(payments.Options{
-		Pool: pool, Settings: settings, Provider: provider, Log: log,
-	}), sig, cfg.SiteOrigins())
+	paySvc := payments.NewService(payments.Options{Pool: pool, Settings: settings, Provider: provider, Log: log})
+	pay := payments.NewHandlers(paySvc, sig, cfg.SiteOrigins())
+
+	// Episode uploads: stored, then transcoded by the worker.
+	jobs, err := queue.NewClient(cfg.RedisURL)
+	if err != nil {
+		return err
+	}
+	defer jobs.Close()
+	blobs, mediaMount, mediaFiles, err := storage.Open(cfg.S3, cfg.Media)
+	if err != nil {
+		return fmt.Errorf("media storage: %w", err)
+	}
+	mounts := map[string]http.Handler{}
+	if mediaFiles != nil {
+		mounts[mediaMount] = mediaFiles
+	}
+	staff := admin.NewHandlers(admin.NewService(admin.Options{
+		Pool: pool, Settings: settings, Payments: paySvc, Log: log, IPHashSalt: cfg.IPHashSalt,
+		Media: media.NewService(media.Options{Pool: pool, Blobs: blobs, Jobs: jobs, Log: log}),
+	}), cfg.Media.MaxUploadMB<<20)
 	ads := sponsor.NewHandlers(sponsor.NewService(sponsor.Options{Pool: pool, Settings: settings, Log: log}), ident.Viewer)
 
 	handler := api.NewRouter(api.Deps{
@@ -103,7 +125,9 @@ func run(cfg *config.Config, log *slog.Logger) error {
 		},
 		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), log), play, pay, ads, progress.NewHandlers(game),
 			avatar.NewHandlers(looks),
-			city.NewHandlers(city.NewService(city.Options{Pool: pool, Settings: settings, Looks: looks, Game: game, Log: log}))},
+			city.NewHandlers(city.NewService(city.Options{Pool: pool, Settings: settings, Looks: looks, Game: game, Log: log})),
+			staff},
+		Mounts: mounts,
 	})
 
 	srv := &http.Server{

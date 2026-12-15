@@ -13,11 +13,13 @@ import (
 	"github.com/MikioNatsu/tensei_v2/db"
 	"github.com/MikioNatsu/tensei_v2/internal/bot"
 	"github.com/MikioNatsu/tensei_v2/internal/economy"
+	"github.com/MikioNatsu/tensei_v2/internal/media"
 	"github.com/MikioNatsu/tensei_v2/internal/payments"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/config"
 	pdb "github.com/MikioNatsu/tensei_v2/internal/platform/db"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/logx"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/queue"
+	"github.com/MikioNatsu/tensei_v2/internal/platform/storage"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/telegram"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
 )
@@ -75,6 +77,20 @@ func run(cfg *config.Config, log *slog.Logger) error {
 	pay := payments.NewService(payments.Options{Pool: pool, Settings: settings, Provider: provider, Log: log})
 	mux.HandleFunc(queue.TypePaymentsSweep, func(ctx context.Context, _ *asynq.Task) error { return pay.Sweep(ctx) })
 	mux.HandleFunc(queue.TypeVIPBonus, func(ctx context.Context, _ *asynq.Task) error { return pay.GrantVIPBonuses(ctx) })
+
+	// Uploaded episode sources -> HLS (needs ffmpeg and ffprobe).
+	blobs, _, _, err := storage.Open(cfg.S3, cfg.Media)
+	if err != nil {
+		return fmt.Errorf("media storage: %w", err)
+	}
+	mediaSvc := media.NewService(media.Options{Pool: pool, Blobs: blobs, Log: log})
+	mux.HandleFunc(queue.TypeMediaTranscode, func(ctx context.Context, t *asynq.Task) error {
+		j, err := queue.Decode[media.Job](t)
+		if err != nil {
+			return fmt.Errorf("%w: %v", asynq.SkipRetry, err)
+		}
+		return mediaSvc.Transcode(ctx, j)
+	})
 
 	periodic := []job{
 		{"@every 1m", queue.TypePaymentsSweep, time.Minute},

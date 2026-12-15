@@ -141,11 +141,19 @@ func (q *Queries) ListGhosts(ctx context.Context, arg ListGhostsParams) ([]ListG
 }
 
 const touchUserSeen = `-- name: TouchUserSeen :exec
-UPDATE users SET last_seen_at = now()
-WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes')
+WITH seen AS (
+    UPDATE users SET last_seen_at = now()
+    WHERE id = $1::bigint AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes')
+    RETURNING id
+)
+INSERT INTO user_days (day, user_id)
+SELECT d.day, $1::bigint FROM (SELECT (now() AT TIME ZONE 'Asia/Tashkent')::date AS day) d
+WHERE NOT EXISTS (SELECT 1 FROM user_days x WHERE x.day = d.day AND x.user_id = $1::bigint)
+ON CONFLICT DO NOTHING
 `
 
-// At most one write per user every few minutes.
+// last_seen_at moves at most every few minutes; the Tashkent day is marked
+// active once (admin DAU). The data-modifying CTE always runs.
 func (q *Queries) TouchUserSeen(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, touchUserSeen, id)
 	return err
