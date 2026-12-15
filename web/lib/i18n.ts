@@ -18,6 +18,8 @@ const uz = {
     shop: "Doʻkon",
     premium: "Premium",
     switchLang: "Русский",
+    admin: "Boshqaruv",
+    studio: "Studiya",
   },
   auth: {
     login: "Telegram orqali kirish",
@@ -396,6 +398,8 @@ const ru: Dict = {
     shop: "Магазин",
     premium: "Premium",
     switchLang: "Oʻzbekcha",
+    admin: "Управление",
+    studio: "Студия",
   },
   auth: {
     login: "Войти через Telegram",

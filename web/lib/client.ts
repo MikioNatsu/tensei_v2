@@ -6,7 +6,7 @@ import type { ApiError } from "./types";
 const DEVICE_KEY = "tsv2_device";
 
 /** A random id kept in localStorage: lets the API keep one guest per device. */
-function deviceId(): string {
+export function deviceId(): string {
   try {
     let id = localStorage.getItem(DEVICE_KEY);
     if (!id) {
@@ -45,4 +45,35 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
     throw new ApiFailure(res.status, data?.error ?? { code: "network", message: res.statusText });
   }
   return data as T;
+}
+
+/**
+ * Sends a file as the raw request body, reporting progress (0 to 1). Used for
+ * episode video uploads, which are too large for JSON.
+ */
+export function upload<T>(path: string, file: File, onProgress: (p: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/v1" + path);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    const device = deviceId();
+    if (device) xhr.setRequestHeader("X-Tensei-Device", device);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      let data: { error?: ApiError } | null = null;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        /* not JSON */
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
+      else reject(new ApiFailure(xhr.status, data?.error ?? { code: "network", message: xhr.statusText }));
+    };
+    xhr.onerror = () => reject(new ApiFailure(0, { code: "network", message: "upload failed" }));
+    xhr.send(file);
+  });
 }
