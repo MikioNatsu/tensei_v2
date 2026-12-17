@@ -11,7 +11,7 @@ import (
 )
 
 const getAnimeBySlug = `-- name: GetAnimeBySlug :one
-SELECT id, slug, title_uz, title_ru, title_original, synopsis_uz, synopsis_ru, poster_url, banner_url, kind, status, year, season, episodes_total, age_rating, score, access_tier, mal_id, anilist_id, views, search_text, created_at, updated_at, archived_at FROM anime WHERE slug = $1 AND archived_at IS NULL
+SELECT id, slug, title_uz, title_ru, title_original, synopsis_uz, synopsis_ru, poster_url, banner_url, kind, status, year, season, episodes_total, age_rating, score, access_tier, mal_id, anilist_id, views, search_text, created_at, updated_at, archived_at, next_episode_number, next_episode_at, airing_synced_at FROM anime WHERE slug = $1 AND archived_at IS NULL
 `
 
 func (q *Queries) GetAnimeBySlug(ctx context.Context, slug string) (Anime, error) {
@@ -42,6 +42,9 @@ func (q *Queries) GetAnimeBySlug(ctx context.Context, slug string) (Anime, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ArchivedAt,
+		&i.NextEpisodeNumber,
+		&i.NextEpisodeAt,
+		&i.AiringSyncedAt,
 	)
 	return i, err
 }

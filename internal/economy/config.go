@@ -55,6 +55,18 @@ type Config struct {
 	BotLoginMinutes int             // a website login through the bot stays open this long
 	NotifyKinds     map[string]bool // notification kind -> on for users who did not choose
 	NotifyRules     NotifyRules
+
+	// Phase 8: comments and the schedule.
+	Comments     CommentRules
+	ScheduleDays int // days on the airing schedule, today included
+}
+
+// CommentRules limit comments.
+type CommentRules struct {
+	MaxLength        int `json:"max_length"`         // longest body, in characters
+	PerHour          int `json:"per_hour"`           // posts per user per rolling hour
+	MinLevel         int `json:"min_level"`          // level needed to post
+	HideAfterReports int `json:"hide_after_reports"` // distinct reports that hide a comment until reviewed
 }
 
 // NotifyKindList is every bot notification kind, in menu order.
@@ -176,6 +188,9 @@ var Defaults = Config{
 	BotLoginMinutes: 5,
 	NotifyKinds:     map[string]bool{"episode": true, "energy": true, "streak": true, "subscription": true, "vip": true, "quests": false},
 	NotifyRules:     NotifyRules{StreakHour: 20, QuestsHour: 10, SubDays: []int{3, 1}, PerRun: 500, PerSecond: 20},
+
+	Comments:     CommentRules{MaxLength: 1000, PerHour: 20, MinLevel: 1, HideAfterReports: 3},
+	ScheduleDays: 7,
 }
 
 // Parse builds a Config from economy_config rows. Missing or invalid keys keep
@@ -239,6 +254,11 @@ func Parse(rows map[string]json.RawMessage) (cfg Config, problems []string) {
 	object(rows, "city.ghosts", &cfg.CityGhosts, func(g CityGhosts) bool {
 		return g.Max >= 0 && g.Max <= 100 && g.Hours > 0 && g.Hours <= 24*7
 	}, &problems)
+	object(rows, "comments.rules", &cfg.Comments, func(c CommentRules) bool {
+		return c.MaxLength >= 10 && c.MaxLength <= 2000 && c.PerHour > 0 && c.PerHour <= 600 &&
+			c.MinLevel >= 0 && c.HideAfterReports > 0
+	}, &problems)
+	object(rows, "schedule.days", &cfg.ScheduleDays, func(v int) bool { return v >= 1 && v <= 14 }, &problems)
 	object(rows, "bot.login_minutes", &cfg.BotLoginMinutes, func(v int) bool { return v >= 1 && v <= 60 }, &problems)
 	object(rows, "notify.kinds", &cfg.NotifyKinds, func(m map[string]bool) bool {
 		for _, k := range NotifyKindList {

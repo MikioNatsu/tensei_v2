@@ -28,6 +28,7 @@ import (
 	"github.com/MikioNatsu/tensei_v2/db"
 	"github.com/MikioNatsu/tensei_v2/internal/admin"
 	"github.com/MikioNatsu/tensei_v2/internal/api"
+	"github.com/MikioNatsu/tensei_v2/internal/avatar"
 	"github.com/MikioNatsu/tensei_v2/internal/catalog"
 	"github.com/MikioNatsu/tensei_v2/internal/economy"
 	"github.com/MikioNatsu/tensei_v2/internal/identity"
@@ -38,6 +39,8 @@ import (
 	"github.com/MikioNatsu/tensei_v2/internal/platform/ratelimit"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/storage"
 	"github.com/MikioNatsu/tensei_v2/internal/playback"
+	"github.com/MikioNatsu/tensei_v2/internal/progress"
+	"github.com/MikioNatsu/tensei_v2/internal/social"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
 )
 
@@ -83,6 +86,8 @@ func newApp(t *testing.T, suffix string) *app {
 		Pool: pool, Auth: authm, Settings: settings, IPHashSalt: "salt", Log: quiet,
 	}), auth.CookiesFor("http://localhost:3000"))
 	play := playback.NewHandlers(playback.NewService(playback.Options{Pool: pool, Settings: settings, Log: quiet}), ident.Viewer)
+	game := progress.NewService(progress.Options{Pool: pool, Settings: settings, Log: quiet})
+	looks := avatar.NewService(avatar.Options{Pool: pool, Settings: settings, Game: game, Log: quiet})
 
 	a := &app{t: t, pool: pool, jobs: &jobs{}, set: settings}
 	// The media URL is only known once the server runs; a placeholder is
@@ -101,8 +106,10 @@ func newApp(t *testing.T, suffix string) *app {
 	}), 64<<20)
 	h := api.NewRouter(api.Deps{
 		Log: quiet, Auth: authm, Limiter: ratelimit.New(0, nil),
-		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), quiet), play, staff},
-		Mounts:  map[string]http.Handler{"/media": blobs.Handler("/media")},
+		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), quiet), play, staff,
+			catalog.NewScheduleHandlers(store.New(pool), settings, quiet),
+			social.NewHandlers(social.NewService(social.Options{Pool: pool, Settings: settings, Looks: looks, Game: game, Log: quiet}))},
+		Mounts: map[string]http.Handler{"/media": blobs.Handler("/media")},
 	})
 	mux.Handle("/", h)
 	return a
@@ -261,10 +268,10 @@ func TestRoleGates(t *testing.T) {
 	if got := sections(uploader); got != "catalog" {
 		t.Fatalf("uploader sections %q", got)
 	}
-	if got := sections(mod); got != "users" {
+	if got := sections(mod); got != "users,comments" {
 		t.Fatalf("moderator sections %q", got)
 	}
-	if got := sections(adm); got != "dashboard,catalog,users,economy,quests,shop,sponsor,studios,audit" {
+	if got := sections(adm); got != "dashboard,catalog,news,users,comments,economy,quests,shop,sponsor,studios,audit" {
 		t.Fatalf("admin sections %q", got)
 	}
 	if got := sections(owner); !strings.Contains(got, "payments") {

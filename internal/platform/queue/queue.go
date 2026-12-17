@@ -23,6 +23,8 @@ const (
 	TypeBotCleanup = "bot:cleanup"
 	// TypeMediaTranscode turns an uploaded episode source into HLS.
 	TypeMediaTranscode = "media:transcode"
+	// TypeAiringSync refreshes airing shows' next episode from AniList.
+	TypeAiringSync = "catalog:airing_sync"
 )
 
 // Queues and their relative priority.

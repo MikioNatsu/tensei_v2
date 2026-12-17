@@ -12,30 +12,33 @@ import (
 )
 
 type Anime struct {
-	ID            int64      `json:"id"`
-	Slug          string     `json:"slug"`
-	TitleUz       string     `json:"title_uz"`
-	TitleRu       string     `json:"title_ru"`
-	TitleOriginal string     `json:"title_original"`
-	SynopsisUz    string     `json:"synopsis_uz"`
-	SynopsisRu    string     `json:"synopsis_ru"`
-	PosterUrl     string     `json:"poster_url"`
-	BannerUrl     string     `json:"banner_url"`
-	Kind          string     `json:"kind"`
-	Status        string     `json:"status"`
-	Year          *int32     `json:"year"`
-	Season        *string    `json:"season"`
-	EpisodesTotal *int32     `json:"episodes_total"`
-	AgeRating     string     `json:"age_rating"`
-	Score         *float64   `json:"score"`
-	AccessTier    string     `json:"access_tier"`
-	MalID         *int32     `json:"mal_id"`
-	AnilistID     *int32     `json:"anilist_id"`
-	Views         int64      `json:"views"`
-	SearchText    *string    `json:"search_text"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
-	ArchivedAt    *time.Time `json:"archived_at"`
+	ID                int64      `json:"id"`
+	Slug              string     `json:"slug"`
+	TitleUz           string     `json:"title_uz"`
+	TitleRu           string     `json:"title_ru"`
+	TitleOriginal     string     `json:"title_original"`
+	SynopsisUz        string     `json:"synopsis_uz"`
+	SynopsisRu        string     `json:"synopsis_ru"`
+	PosterUrl         string     `json:"poster_url"`
+	BannerUrl         string     `json:"banner_url"`
+	Kind              string     `json:"kind"`
+	Status            string     `json:"status"`
+	Year              *int32     `json:"year"`
+	Season            *string    `json:"season"`
+	EpisodesTotal     *int32     `json:"episodes_total"`
+	AgeRating         string     `json:"age_rating"`
+	Score             *float64   `json:"score"`
+	AccessTier        string     `json:"access_tier"`
+	MalID             *int32     `json:"mal_id"`
+	AnilistID         *int32     `json:"anilist_id"`
+	Views             int64      `json:"views"`
+	SearchText        *string    `json:"search_text"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	ArchivedAt        *time.Time `json:"archived_at"`
+	NextEpisodeNumber *int32     `json:"next_episode_number"`
+	NextEpisodeAt     *time.Time `json:"next_episode_at"`
+	AiringSyncedAt    *time.Time `json:"airing_synced_at"`
 }
 
 type AnimeGenre struct {
@@ -102,6 +105,37 @@ type CityVisit struct {
 	Day       pgtype.Date `json:"day"`
 	Building  string      `json:"building"`
 	VisitedAt time.Time   `json:"visited_at"`
+}
+
+type Comment struct {
+	ID            int64      `json:"id"`
+	AnimeID       int64      `json:"anime_id"`
+	EpisodeNumber int32      `json:"episode_number"`
+	UserID        int64      `json:"user_id"`
+	Body          string     `json:"body"`
+	TsSeconds     *int32     `json:"ts_seconds"`
+	Spoiler       bool       `json:"spoiler"`
+	Likes         int32      `json:"likes"`
+	Reports       int32      `json:"reports"`
+	HiddenAt      *time.Time `json:"hidden_at"`
+	DeletedAt     *time.Time `json:"deleted_at"`
+	DeletedBy     *int64     `json:"deleted_by"`
+	ReviewedAt    *time.Time `json:"reviewed_at"`
+	CreatedAt     time.Time  `json:"created_at"`
+}
+
+type CommentLike struct {
+	CommentID int64     `json:"comment_id"`
+	UserID    int64     `json:"user_id"`
+	Active    bool      `json:"active"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type CommentReport struct {
+	CommentID int64     `json:"comment_id"`
+	UserID    int64     `json:"user_id"`
+	Reason    string    `json:"reason"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type DailyCounter struct {
@@ -243,6 +277,28 @@ type Ledger struct {
 	IdemKey        *string   `json:"idem_key"`
 	ActorID        *int64    `json:"actor_id"`
 	CreatedAt      time.Time `json:"created_at"`
+}
+
+type NewsPost struct {
+	ID          int64      `json:"id"`
+	Slug        string     `json:"slug"`
+	Kind        string     `json:"kind"`
+	TitleUz     string     `json:"title_uz"`
+	TitleRu     string     `json:"title_ru"`
+	SummaryUz   string     `json:"summary_uz"`
+	SummaryRu   string     `json:"summary_ru"`
+	BodyUz      string     `json:"body_uz"`
+	BodyRu      string     `json:"body_ru"`
+	CoverUrl    string     `json:"cover_url"`
+	AnimeID     *int64     `json:"anime_id"`
+	Tags        []string   `json:"tags"`
+	SourceName  string     `json:"source_name"`
+	SourceUrl   string     `json:"source_url"`
+	Pinned      bool       `json:"pinned"`
+	PublishedAt *time.Time `json:"published_at"`
+	AuthorID    *int64     `json:"author_id"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
 }
 
 type Payment struct {

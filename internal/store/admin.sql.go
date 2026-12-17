@@ -35,7 +35,7 @@ INSERT INTO anime (slug, title_uz, title_ru, title_original, synopsis_uz, synops
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
         $9, $10, $11, $12, $13, $14,
         $15, $16, $17, $18)
-RETURNING id, slug, title_uz, title_ru, title_original, synopsis_uz, synopsis_ru, poster_url, banner_url, kind, status, year, season, episodes_total, age_rating, score, access_tier, mal_id, anilist_id, views, search_text, created_at, updated_at, archived_at
+RETURNING id, slug, title_uz, title_ru, title_original, synopsis_uz, synopsis_ru, poster_url, banner_url, kind, status, year, season, episodes_total, age_rating, score, access_tier, mal_id, anilist_id, views, search_text, created_at, updated_at, archived_at, next_episode_number, next_episode_at, airing_synced_at
 `
 
 type AdminCreateAnimeParams struct {
@@ -106,6 +106,9 @@ func (q *Queries) AdminCreateAnime(ctx context.Context, arg AdminCreateAnimePara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ArchivedAt,
+		&i.NextEpisodeNumber,
+		&i.NextEpisodeAt,
+		&i.AiringSyncedAt,
 	)
 	return i, err
 }
@@ -424,7 +427,7 @@ func (q *Queries) AdminDeleteEpisode(ctx context.Context, id int64) (int64, erro
 }
 
 const adminGetAnime = `-- name: AdminGetAnime :one
-SELECT id, slug, title_uz, title_ru, title_original, synopsis_uz, synopsis_ru, poster_url, banner_url, kind, status, year, season, episodes_total, age_rating, score, access_tier, mal_id, anilist_id, views, search_text, created_at, updated_at, archived_at FROM anime WHERE id = $1
+SELECT id, slug, title_uz, title_ru, title_original, synopsis_uz, synopsis_ru, poster_url, banner_url, kind, status, year, season, episodes_total, age_rating, score, access_tier, mal_id, anilist_id, views, search_text, created_at, updated_at, archived_at, next_episode_number, next_episode_at, airing_synced_at FROM anime WHERE id = $1
 `
 
 func (q *Queries) AdminGetAnime(ctx context.Context, id int64) (Anime, error) {
@@ -455,6 +458,9 @@ func (q *Queries) AdminGetAnime(ctx context.Context, id int64) (Anime, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ArchivedAt,
+		&i.NextEpisodeNumber,
+		&i.NextEpisodeAt,
+		&i.AiringSyncedAt,
 	)
 	return i, err
 }
@@ -1323,7 +1329,7 @@ UPDATE anime SET
     access_tier = $16, mal_id = $17, anilist_id = $18,
     updated_at = now()
 WHERE id = $19
-RETURNING id, slug, title_uz, title_ru, title_original, synopsis_uz, synopsis_ru, poster_url, banner_url, kind, status, year, season, episodes_total, age_rating, score, access_tier, mal_id, anilist_id, views, search_text, created_at, updated_at, archived_at
+RETURNING id, slug, title_uz, title_ru, title_original, synopsis_uz, synopsis_ru, poster_url, banner_url, kind, status, year, season, episodes_total, age_rating, score, access_tier, mal_id, anilist_id, views, search_text, created_at, updated_at, archived_at, next_episode_number, next_episode_at, airing_synced_at
 `
 
 type AdminUpdateAnimeParams struct {
@@ -1396,6 +1402,9 @@ func (q *Queries) AdminUpdateAnime(ctx context.Context, arg AdminUpdateAnimePara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ArchivedAt,
+		&i.NextEpisodeNumber,
+		&i.NextEpisodeAt,
+		&i.AiringSyncedAt,
 	)
 	return i, err
 }

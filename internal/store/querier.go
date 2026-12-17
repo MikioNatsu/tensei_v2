@@ -16,6 +16,10 @@ type Querier interface {
 	ActiveGuestUnlock(ctx context.Context, arg ActiveGuestUnlockParams) (EpisodeUnlock, error)
 	ActiveUserUnlock(ctx context.Context, arg ActiveUserUnlockParams) (EpisodeUnlock, error)
 	AddAnimeGenres(ctx context.Context, arg AddAnimeGenresParams) error
+	AddCommentLikes(ctx context.Context, arg AddCommentLikesParams) (int32, error)
+	// Counts a report; hides the comment once it has enough, unless a moderator
+	// already kept it.
+	AddCommentReport(ctx context.Context, arg AddCommentReportParams) (AddCommentReportRow, error)
 	AddUserXP(ctx context.Context, arg AddUserXPParams) (AddUserXPRow, error)
 	// Changes crystals by delta; no row when the balance would go below zero.
 	AddWalletCrystals(ctx context.Context, arg AddWalletCrystalsParams) (int64, error)
@@ -23,6 +27,7 @@ type Querier interface {
 	AddWalletNeon(ctx context.Context, arg AddWalletNeonParams) (int64, error)
 	// Changes shards by delta; no row when the balance would go below zero.
 	AddWalletShards(ctx context.Context, arg AddWalletShardsParams) (int32, error)
+	AdminCountNews(ctx context.Context, q_ string) (int64, error)
 	AdminCreateAnime(ctx context.Context, arg AdminCreateAnimeParams) (Anime, error)
 	AdminCreateEpisode(ctx context.Context, arg AdminCreateEpisodeParams) (Episode, error)
 	AdminCreateFandub(ctx context.Context, arg AdminCreateFandubParams) (Fandub, error)
@@ -36,16 +41,20 @@ type Querier interface {
 	AdminGetEpisode(ctx context.Context, id int64) (Episode, error)
 	AdminGetEpisodeForUpdate(ctx context.Context, id int64) (Episode, error)
 	AdminGetItem(ctx context.Context, id int32) (Item, error)
+	AdminGetNews(ctx context.Context, id int64) (NewsPost, error)
 	AdminGetQuest(ctx context.Context, id int32) (Quest, error)
 	// ---------------------------------------------------------------- catalog
 	AdminListAnime(ctx context.Context, arg AdminListAnimeParams) ([]AdminListAnimeRow, error)
 	// ---------------------------------------------------------------- audit
 	AdminListAudit(ctx context.Context, arg AdminListAuditParams) ([]AdminListAuditRow, error)
+	// Moderation (admin).
+	AdminListComments(ctx context.Context, arg AdminListCommentsParams) ([]AdminListCommentsRow, error)
 	AdminListEpisodes(ctx context.Context, animeID int64) ([]AdminListEpisodesRow, error)
 	// ---------------------------------------------------------------- studios
 	AdminListFandubs(ctx context.Context) ([]AdminListFandubsRow, error)
 	// ---------------------------------------------------------------- shop
 	AdminListItems(ctx context.Context) ([]AdminListItemsRow, error)
+	AdminListNews(ctx context.Context, arg AdminListNewsParams) ([]AdminListNewsRow, error)
 	AdminListPayments(ctx context.Context, arg AdminListPaymentsParams) ([]AdminListPaymentsRow, error)
 	// ---------------------------------------------------------------- quests
 	AdminListQuests(ctx context.Context) ([]AdminListQuestsRow, error)
@@ -55,6 +64,8 @@ type Querier interface {
 	// ---------------------------------------------------------------- users
 	AdminSearchUsers(ctx context.Context, arg AdminSearchUsersParams) ([]AdminSearchUsersRow, error)
 	AdminSetAnimeArchived(ctx context.Context, arg AdminSetAnimeArchivedParams) (int64, error)
+	// Typed in the admin panel; AniList overwrites it for shows with an AniList id.
+	AdminSetNextEpisode(ctx context.Context, arg AdminSetNextEpisodeParams) (int64, error)
 	AdminSumPayments(ctx context.Context, since time.Time) (AdminSumPaymentsRow, error)
 	AdminUpdateAnime(ctx context.Context, arg AdminUpdateAnimeParams) (Anime, error)
 	AdminUpdateEpisode(ctx context.Context, arg AdminUpdateEpisodeParams) (Episode, error)
@@ -88,21 +99,27 @@ type Querier interface {
 	ContinueWatching(ctx context.Context, arg ContinueWatchingParams) ([]ContinueWatchingRow, error)
 	CountAssignedQuests(ctx context.Context, arg CountAssignedQuestsParams) (int32, error)
 	CountClaimedQuests(ctx context.Context, userID int64) (int32, error)
+	CountComments(ctx context.Context, arg CountCommentsParams) (int64, error)
 	// Distinct episodes (anime + number, any dub) a user completed.
 	CountCompletedEpisodes(ctx context.Context, userID int64) (int32, error)
 	// How many entries of one reason a user got since a time (daily limits).
 	CountLedgerSince(ctx context.Context, arg CountLedgerSinceParams) (int64, error)
 	// Genres of an anime the user completed no other episode of since a time.
 	CountNewGenres(ctx context.Context, arg CountNewGenresParams) (int32, error)
+	CountNews(ctx context.Context, arg CountNewsParams) (int64, error)
 	CountReadyQuests(ctx context.Context, arg CountReadyQuestsParams) (int32, error)
 	CountReferrals(ctx context.Context, inviterID int64) (CountReferralsRow, error)
 	// Credited clips of one owner since a time (the daily limit).
 	CountSponsorCredits(ctx context.Context, arg CountSponsorCreditsParams) (int64, error)
+	CountUserCommentsSince(ctx context.Context, arg CountUserCommentsSinceParams) (int64, error)
+	CountXPEventsSince(ctx context.Context, arg CountXPEventsSinceParams) (int64, error)
 	CountXPSource(ctx context.Context, arg CountXPSourceParams) (int32, error)
 	CreateCluster(ctx context.Context, arg CreateClusterParams) (GuestCluster, error)
 	CreateGuest(ctx context.Context, arg CreateGuestParams) error
 	CreditSponsorView(ctx context.Context, arg CreditSponsorViewParams) error
+	DeactivateCommentLike(ctx context.Context, arg DeactivateCommentLikeParams) (int64, error)
 	DeleteFandubMember(ctx context.Context, arg DeleteFandubMemberParams) (int64, error)
+	DeleteNews(ctx context.Context, id int64) (int64, error)
 	DeleteOldBotLogins(ctx context.Context, expiresAt time.Time) (int64, error)
 	// Sent rows are kept a while so their dedupe keys still stop repeats.
 	DeleteOldOutbox(ctx context.Context, createdAt time.Time) (int64, error)
@@ -115,6 +132,7 @@ type Querier interface {
 	EnsureStreak(ctx context.Context, userID int64) error
 	EnsureUserTier(ctx context.Context, userID int64) error
 	EnsureWallet(ctx context.Context, arg EnsureWalletParams) error
+	EpisodeNumberExists(ctx context.Context, arg EpisodeNumberExistsParams) (bool, error)
 	// Pending orders older than the cutoff (or never sent to the provider) give up.
 	ExpirePayments(ctx context.Context, before time.Time) (int64, error)
 	FindClusterByFingerprint(ctx context.Context, fpHash string) (int64, error)
@@ -133,11 +151,13 @@ type Querier interface {
 	GetBotLoginByPoll(ctx context.Context, pollHash string) (BotLogin, error)
 	GetCluster(ctx context.Context, id int64) (GuestCluster, error)
 	GetClusterForUpdate(ctx context.Context, id int64) (GuestCluster, error)
+	GetComment(ctx context.Context, id int64) (GetCommentRow, error)
 	GetEpisode(ctx context.Context, id int64) (GetEpisodeRow, error)
 	GetFandub(ctx context.Context, id int64) (Fandub, error)
 	GetFandubMemberRole(ctx context.Context, arg GetFandubMemberRoleParams) (string, error)
 	GetGuest(ctx context.Context, key string) (Guest, error)
 	GetItemByKey(ctx context.Context, key string) (Item, error)
+	GetNews(ctx context.Context, arg GetNewsParams) (GetNewsRow, error)
 	GetPayment(ctx context.Context, id int64) (Payment, error)
 	GetPaymentForUpdate(ctx context.Context, id int64) (Payment, error)
 	GetPendingReferral(ctx context.Context, friendID int64) (GetPendingReferralRow, error)
@@ -169,8 +189,11 @@ type Querier interface {
 	InsertCitySession(ctx context.Context, arg InsertCitySessionParams) error
 	// No row when this building was already visited today.
 	InsertCityVisit(ctx context.Context, arg InsertCityVisitParams) (string, error)
+	InsertComment(ctx context.Context, arg InsertCommentParams) (InsertCommentRow, error)
+	InsertCommentReport(ctx context.Context, arg InsertCommentReportParams) (int64, error)
 	// Returns no row when idem_key was already used (the entry was applied before).
 	InsertLedger(ctx context.Context, arg InsertLedgerParams) (int64, error)
+	InsertNews(ctx context.Context, arg InsertNewsParams) (NewsPost, error)
 	// ---- outbox ----
 	InsertOutbox(ctx context.Context, arg InsertOutboxParams) (int64, error)
 	InsertPayment(ctx context.Context, arg InsertPaymentParams) (Payment, error)
@@ -182,17 +205,27 @@ type Querier interface {
 	InsertUserQuest(ctx context.Context, arg InsertUserQuestParams) error
 	// No row when idem_key was used before (the XP was granted already).
 	InsertXPEvent(ctx context.Context, arg InsertXPEventParams) (int64, error)
+	// A moderator keeps a reported comment: shown again, later reports do not hide it.
+	KeepComment(ctx context.Context, id int64) (int64, error)
 	// Newest published episodes for the home page, one row per anime+number
 	// (the first dub released), newest first.
 	LatestEpisodes(ctx context.Context, lim int32) ([]LatestEpisodesRow, error)
 	LedgerExists(ctx context.Context, idemKey *string) (bool, error)
 	// Episode numbers of one anime that the owner has open right now.
 	ListActiveUnlocks(ctx context.Context, arg ListActiveUnlocksParams) ([]ListActiveUnlocksRow, error)
+	// Shows with an AniList id that need fresh airing data: never synced, or
+	// airing/announced and synced before stale_before, or past their announced
+	// next episode and synced before due_before.
+	ListAiringToSync(ctx context.Context, arg ListAiringToSyncParams) ([]ListAiringToSyncRow, error)
 	// Catalog listing. Every filter is optional (NULL = any).
 	ListAnime(ctx context.Context, arg ListAnimeParams) ([]ListAnimeRow, error)
 	// Published episodes of an anime, every dub, with the studio name.
 	ListAnimeEpisodes(ctx context.Context, animeID int64) ([]ListAnimeEpisodesRow, error)
 	ListCityVisits(ctx context.Context, arg ListCityVisitsParams) ([]string, error)
+	ListCommentReports(ctx context.Context, commentID int64) ([]ListCommentReportsRow, error)
+	// One page of an episode thread, newest first (or most liked), with the
+	// author and the viewer's like. Hidden comments show only to their author.
+	ListComments(ctx context.Context, arg ListCommentsParams) ([]ListCommentsRow, error)
 	// ---------------------------------------------------------------- economy config
 	ListConfigLog(ctx context.Context, arg ListConfigLogParams) ([]ListConfigLogRow, error)
 	ListEconomyConfig(ctx context.Context) ([]EconomyConfig, error)
@@ -203,14 +236,23 @@ type Querier interface {
 	ListItems(ctx context.Context) ([]Item, error)
 	// A user's ledger, newest first; before_id = 0 starts from the newest.
 	ListLedger(ctx context.Context, arg ListLedgerParams) ([]ListLedgerRow, error)
+	// News.
+	// Published posts, pinned first. A future published_at is scheduled, not live.
+	ListNews(ctx context.Context, arg ListNewsParams) ([]ListNewsRow, error)
 	// Active quests of one kind that run at a time.
 	ListQuestPool(ctx context.Context, arg ListQuestPoolParams) ([]Quest, error)
+	// Episodes released on the site in [from, to), one row per anime and number.
+	ListReleasedBetween(ctx context.Context, arg ListReleasedBetweenParams) ([]ListReleasedBetweenRow, error)
 	ListRotation(ctx context.Context, week string) ([]Item, error)
+	// Schedule.
+	// Airing shows whose next episode falls in [from, to).
+	ListScheduleAnime(ctx context.Context, arg ListScheduleAnimeParams) ([]ListScheduleAnimeRow, error)
 	// Studios a user belongs to; admins see every studio (is_admin).
 	ListUserFandubs(ctx context.Context, arg ListUserFandubsParams) ([]ListUserFandubsRow, error)
 	ListUserItemKeys(ctx context.Context, userID int64) ([]string, error)
 	// The user's quests for today (daily) and this week (weekly, chain).
 	ListUserQuests(ctx context.Context, arg ListUserQuestsParams) ([]ListUserQuestsRow, error)
+	MarkAiringSynced(ctx context.Context, id int64) error
 	MarkBotBlocked(ctx context.Context, id int64) error
 	// ---- bot users ----
 	MarkBotStarted(ctx context.Context, id int64) error
@@ -242,10 +284,12 @@ type Querier interface {
 	PickSponsorClip(ctx context.Context, arg PickSponsorClipParams) (SponsorClip, error)
 	RaiseEnergyBonusMax(ctx context.Context, arg RaiseEnergyBonusMaxParams) error
 	ResolveReferral(ctx context.Context, arg ResolveReferralParams) error
+	RestoreComment(ctx context.Context, id int64) (int64, error)
 	// Items that can rotate through the weekly shop.
 	RotationPool(ctx context.Context) ([]Item, error)
 	SaveAvatar(ctx context.Context, arg SaveAvatarParams) error
 	SaveStreak(ctx context.Context, arg SaveStreakParams) error
+	SetAiring(ctx context.Context, arg SetAiringParams) error
 	SetClusterEnergy(ctx context.Context, arg SetClusterEnergyParams) error
 	// Changes one known key and logs old/new values. No row = unknown key.
 	SetEconomyConfig(ctx context.Context, arg SetEconomyConfigParams) (int64, error)
@@ -265,6 +309,7 @@ type Querier interface {
 	SetUserTier(ctx context.Context, arg SetUserTierParams) error
 	SetWalletEnergy(ctx context.Context, arg SetWalletEnergyParams) error
 	SettlePayment(ctx context.Context, arg SettlePaymentParams) error
+	SoftDeleteComment(ctx context.Context, arg SoftDeleteCommentParams) (int64, error)
 	// Networks (hashed IPs) that created many guests lately: possible energy farming.
 	StatsBusyNetworks(ctx context.Context, arg StatsBusyNetworksParams) ([]StatsBusyNetworksRow, error)
 	// City sessions by audio A/B group.
@@ -292,6 +337,9 @@ type Querier interface {
 	// and its anime's new episodes are announced to this user.
 	TouchWatchProgress(ctx context.Context, arg TouchWatchProgressParams) error
 	UnbanUser(ctx context.Context, id int64) error
+	UpdateNews(ctx context.Context, arg UpdateNewsParams) (NewsPost, error)
+	// inserted is true only the first time this user likes the comment.
+	UpsertCommentLike(ctx context.Context, arg UpsertCommentLikeParams) (bool, error)
 	UpsertFandubMember(ctx context.Context, arg UpsertFandubMemberParams) error
 	UpsertProgress(ctx context.Context, arg UpsertProgressParams) (UpsertProgressRow, error)
 	// Creates the user on first Telegram login, refreshes profile fields afterwards.

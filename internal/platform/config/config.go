@@ -38,6 +38,10 @@ type Config struct {
 	// OwnerTgIDs get the owner role on first login.
 	OwnerTgIDs []int64
 
+	// AniListURL is the AniList GraphQL endpoint the worker reads airing
+	// times from. Empty turns the schedule sync off.
+	AniListURL string
+
 	S3    S3Config
 	Media MediaConfig
 	InPay InPayConfig
@@ -89,6 +93,7 @@ func Load() *Config {
 		BotUsername:     str("BOT_USERNAME", ""),
 		BotAPIURL:       str("BOT_API_URL", ""),
 		OwnerTgIDs:      ids(str("OWNER_TG_IDS", "")),
+		AniListURL:      str("ANILIST_URL", "https://graphql.anilist.co"),
 		ShutdownTimeout: dur("SHUTDOWN_TIMEOUT", 15*time.Second),
 		Media: MediaConfig{
 			Dir:         str("MEDIA_DIR", "data/media"),
