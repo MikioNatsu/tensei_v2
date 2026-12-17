@@ -42,6 +42,7 @@ import (
 	"github.com/MikioNatsu/tensei_v2/internal/progress"
 	"github.com/MikioNatsu/tensei_v2/internal/social"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
+	"github.com/MikioNatsu/tensei_v2/internal/yuuki"
 )
 
 const botToken = "test-bot-token"
@@ -71,6 +72,7 @@ type app struct {
 	media *media.Service
 	blobs *storage.Local
 	set   *economy.Settings
+	ai    *fakeAI
 }
 
 func newApp(t *testing.T, suffix string) *app {
@@ -89,7 +91,7 @@ func newApp(t *testing.T, suffix string) *app {
 	game := progress.NewService(progress.Options{Pool: pool, Settings: settings, Log: quiet})
 	looks := avatar.NewService(avatar.Options{Pool: pool, Settings: settings, Game: game, Log: quiet})
 
-	a := &app{t: t, pool: pool, jobs: &jobs{}, set: settings}
+	a := &app{t: t, pool: pool, jobs: &jobs{}, set: settings, ai: newFakeAI(t)}
 	// The media URL is only known once the server runs; a placeholder is
 	// replaced below by pointing the local store at the server.
 	mux := http.NewServeMux()
@@ -108,7 +110,10 @@ func newApp(t *testing.T, suffix string) *app {
 		Log: quiet, Auth: authm, Limiter: ratelimit.New(0, nil),
 		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), quiet), play, staff,
 			catalog.NewScheduleHandlers(store.New(pool), settings, quiet),
-			social.NewHandlers(social.NewService(social.Options{Pool: pool, Settings: settings, Looks: looks, Game: game, Log: quiet}))},
+			social.NewHandlers(social.NewService(social.Options{Pool: pool, Settings: settings, Looks: looks, Game: game, Log: quiet})),
+			yuuki.NewHandlers(yuuki.NewService(yuuki.Options{
+				Pool: pool, Settings: settings, Game: game, Log: quiet, URL: a.ai.srv.URL, Key: "test-key",
+			}))},
 		Mounts: map[string]http.Handler{"/media": blobs.Handler("/media")},
 	})
 	mux.Handle("/", h)

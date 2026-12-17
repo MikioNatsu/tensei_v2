@@ -10,6 +10,7 @@ Anime streaming platform with a game layer. The spec is `docs/DESIGN.md`; read t
 - `internal/api` — router; modules mount under `/api/v1`
 - `db/migrations` — `NNNNNN_name.up.sql` + `.down.sql`, embedded into the binaries
 - `web/` — Next.js; read `web/AGENTS.md` first
+- `ai_service/` — Python FastAPI behind the API (Yuuki); see its README
 
 ## Rules
 - **Economy numbers are never hardcoded.** Energy, prices, rewards, caps live in `economy_config` (seeded by migrations, editable in admin). Add a new number as a migration seed row.
@@ -29,4 +30,5 @@ go vet ./...
 cd db && sqlc diff    # generated code matches queries
 TENSEI_TEST_DB=postgres://postgres:postgres@127.0.0.1:5432/tensei_test?sslmode=disable go test -race ./...
 cd web && npm run lint && npm run typecheck && npm run build
+cd ai_service && python -m pytest -q
 ```

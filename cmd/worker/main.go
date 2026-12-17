@@ -23,6 +23,7 @@ import (
 	"github.com/MikioNatsu/tensei_v2/internal/platform/storage"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/telegram"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
+	"github.com/MikioNatsu/tensei_v2/internal/yuuki"
 )
 
 const (
@@ -93,9 +94,20 @@ func run(cfg *config.Config, log *slog.Logger) error {
 		return mediaSvc.Transcode(ctx, j)
 	})
 
+	// Old Yuuki chats are deleted even while the chat is off.
+	chats := yuuki.NewService(yuuki.Options{Pool: pool, Settings: settings, Log: log})
+	mux.HandleFunc(queue.TypeYuukiPurge, func(ctx context.Context, _ *asynq.Task) error {
+		n, err := chats.Purge(ctx)
+		if n > 0 {
+			log.Info("yuuki: old chats deleted", "messages", n)
+		}
+		return err
+	})
+
 	periodic := []job{
 		{"@every 1m", queue.TypePaymentsSweep, time.Minute},
 		{"@every 10m", queue.TypeVIPBonus, 10 * time.Minute},
+		{"@every 6h", queue.TypeYuukiPurge, 6 * time.Hour},
 	}
 	if cfg.BotToken != "" {
 		notifier := bot.NewNotifier(bot.NotifierOptions{

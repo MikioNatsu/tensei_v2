@@ -59,6 +59,15 @@ type Config struct {
 	// Phase 8: comments and the schedule.
 	Comments     CommentRules
 	ScheduleDays int // days on the airing schedule, today included
+	Yuuki        YuukiRules
+}
+
+// YuukiRules limit the Yuuki Café chat.
+type YuukiRules struct {
+	Daily     map[Tier]int `json:"daily"`      // messages per Tashkent day by tier
+	MaxLength int          `json:"max_length"` // longest message, in characters
+	History   int          `json:"history"`    // earlier messages sent to the model with a question
+	KeepDays  int          `json:"keep_days"`  // chats older than this are deleted
 }
 
 // CommentRules limit comments.
@@ -191,6 +200,10 @@ var Defaults = Config{
 
 	Comments:     CommentRules{MaxLength: 1000, PerHour: 20, MinLevel: 1, HideAfterReports: 3},
 	ScheduleDays: 7,
+	Yuuki: YuukiRules{
+		Daily:     map[Tier]int{TierFree: 20, TierPremium: 50, TierVIP: 100},
+		MaxLength: 500, History: 6, KeepDays: 30,
+	},
 }
 
 // Parse builds a Config from economy_config rows. Missing or invalid keys keep
@@ -259,6 +272,15 @@ func Parse(rows map[string]json.RawMessage) (cfg Config, problems []string) {
 			c.MinLevel >= 0 && c.HideAfterReports > 0
 	}, &problems)
 	object(rows, "schedule.days", &cfg.ScheduleDays, func(v int) bool { return v >= 1 && v <= 14 }, &problems)
+	object(rows, "yuuki.rules", &cfg.Yuuki, func(y YuukiRules) bool {
+		for _, t := range []Tier{TierFree, TierPremium, TierVIP} {
+			if n, ok := y.Daily[t]; !ok || n < 0 || n > 10000 {
+				return false
+			}
+		}
+		return len(y.Daily) == 3 && y.MaxLength >= 20 && y.MaxLength <= 2000 &&
+			y.History >= 0 && y.History <= 20 && y.KeepDays >= 1 && y.KeepDays <= 365
+	}, &problems)
 	object(rows, "bot.login_minutes", &cfg.BotLoginMinutes, func(v int) bool { return v >= 1 && v <= 60 }, &problems)
 	object(rows, "notify.kinds", &cfg.NotifyKinds, func(m map[string]bool) bool {
 		for _, k := range NotifyKindList {

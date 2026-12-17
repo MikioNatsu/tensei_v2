@@ -489,3 +489,13 @@ type XpEvent struct {
 	IdemKey   string    `json:"idem_key"`
 	CreatedAt time.Time `json:"created_at"`
 }
+
+type YuukiMessage struct {
+	ID        int64      `json:"id"`
+	UserID    int64      `json:"user_id"`
+	Role      string     `json:"role"`
+	Body      string     `json:"body"`
+	Via       string     `json:"via"`
+	HiddenAt  *time.Time `json:"hidden_at"`
+	CreatedAt time.Time  `json:"created_at"`
+}

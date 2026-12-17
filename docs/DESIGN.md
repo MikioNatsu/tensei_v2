@@ -257,7 +257,7 @@ Built (phase 4): the weekly rotation is picked on its first view from the non-pe
 - **Audio**: synthwave BGM + UI SFX. **A/B test**: group A muted by default, group B music on after first tap. Metric: city session length + return rate.
 - **Landing**: fast mode; big "Enter the City" button in header/home; user setting "Open City by default".
 
-Built (phase 5): `/city` draws the street with PixiJS (imported only by the City page) and falls back to the still hub with `prefers-reduced-motion` or when WebGL fails. Avatars are drawn to images from the same SVG renderer as everywhere else. Ghosts are up to `city.ghosts.max` users seen in the last `city.ghosts.hours` (from `/me`, at most once per 5 minutes), never the viewer or banned users. Doors are counted once per building per Tashkent day (`POST /city/visit`, quest type `city_visit`). The music group is a stable hash of the user or guest id; a first-time visitor gets a guest identity on entry so they are in the test. `POST /city/session` (sent with `sendBeacon` on leave) stores the visit length with the group, for session length and return rate. The guild, café and newsstand open in phase 8. "Open City by default" is a browser setting: home sends the viewer to `/city` once per tab.
+Built (phase 5): `/city` draws the street with PixiJS (imported only by the City page) and falls back to the still hub with `prefers-reduced-motion` or when WebGL fails. Avatars are drawn to images from the same SVG renderer as everywhere else. Ghosts are up to `city.ghosts.max` users seen in the last `city.ghosts.hours` (from `/me`, at most once per 5 minutes), never the viewer or banned users. Doors are counted once per building per Tashkent day (`POST /city/visit`, quest type `city_visit`). The music group is a stable hash of the user or guest id; a first-time visitor gets a guest identity on entry so they are in the test. `POST /city/session` (sent with `sendBeacon` on leave) stores the visit length with the group, for session length and return rate. The guild opens later in phase 8; the newsstand opened in 8a and the café in 8b. "Open City by default" is a browser setting: home sends the viewer to `/city` once per tab.
 
 ---
 
@@ -271,6 +271,8 @@ Built (phase 5): `/city` draws the street with PixiJS (imported only by the City
 
 
 Built (phase 8a): **comments** belong to an anime and an episode number, not to one video, so every dub of the same episode shares one thread. Limits are `comments.rules` (length, posts per hour, minimum level, reports that hide a comment until staff look). Likes and reports are one per user; a hidden comment stays visible to its author. A comment, likes given and comment counts feed the quests `d_comment`, `d_likes` and `w_comments`, with XP capped like every social action. Staff see the reported queue (or every comment) under Admin → Comments and keep, delete or restore; each action is audited. **News**: staff write posts in Uzbek and Russian (Markdown, no raw HTML), as drafts, scheduled (a future `published_at`) or live, optionally pinned and tied to an anime; `/news` lists them by kind. **Schedule**: `/schedule` shows `schedule.days` Tashkent days of episodes already out and the next episode each airing show expects. The next episode comes from AniList every 30 minutes for shows with an AniList id (the worker's airing sync; off when `ANILIST_URL` is empty), and staff can type it on the anime page for the rest. Opening the schedule counts for the quest `d_schedule`.
+
+Built (phase 8b): **Yuuki Café** (`/cafe`, the café door in the city). The Go API owns sign-in, history and limits: `yuuki.rules` sets questions per Tashkent day by tier (free, premium, VIP), the longest message, how many earlier turns Yuuki sees and how many days chats are kept (the worker deletes older ones). A question counts only when Yuuki answers, and clearing the chat hides it without giving questions back. Each answer counts for the quest `d_yuuki` (type `talk_yuuki`), now active. The API sends the question, recent turns, the user's first name and their open quests to `ai_service` (`POST /yuuki/chat`, shared key in `X-Internal-Key`); empty `YUUKI_URL` turns the café off. `ai_service` (Python, FastAPI) is ported from tenseigo: fixed rule replies for clear intents (greetings, 18+, video trouble, quests, account and payment questions, anime not in the catalog), catalog cards built from Postgres every 30 minutes, then OpenRouter → Groq → our own model in llama-server, and a guard that removes anime links not taken from the catalog. Site, support, bot and channel links come from settings, so none are hardcoded. TTS and the other old ai_service routes (wiki, character profiles, cut-outs) are not ported.
 ---
 
 ## 12. Telegram bot
@@ -334,7 +336,7 @@ Stack (same family as tenseigo, rewritten cleanly):
 - **Go 1.26** modular monolith — chi, pgx v5 + sqlc, asynq (Redis) jobs
 - **PostgreSQL 16**, **Redis 7**
 - **Next.js (App Router)** web — fast mode + `/city` (PixiJS, lazy) + `/admin` + `/fadmin`
-- **Python FastAPI** `ai_service` (Yuuki, TTS) — ported
+- **Python FastAPI** `ai_service` (Yuuki) — ported in phase 8b; TTS not ported
 - FFmpeg → HLS → S3 (Vultr) + Cloudflare CDN, signed URLs
 - Hosting: **same VPS, docker-compose**
 
@@ -388,6 +390,7 @@ items(id, slot, rarity, price_neon, price_crystal, assets jsonb, source)  user_i
 avatars(user_id, loadout jsonb)
 shop_rotation(week, slot, item_id)
 comments(id, anime_id, episode_number, user_id, body, ts_seconds, spoiler, likes, reports, hidden_at, deleted_at, created_at)   comment_likes, comment_reports
+yuuki_messages(id, user_id, role[user|assistant], body, via, hidden_at, created_at)
 news_posts(id, slug, kind, titles/summaries/bodies uz+ru, cover, anime_id, tags, source, pinned, published_at)
 follows_anime, follows_studio, ratings
 sponsor_clips(id, video, link, daily_cap, starts_at, ends_at)  sponsor_views(viewer_key, clip_id, token, started_at, credited_at)
@@ -417,6 +420,7 @@ Social    GET/POST /anime/{slug}/episodes/{number}/comments?sort&before · DELET
           POST /comments/{id}/report {reason} · GET /news?kind&anime&page · GET /news/{slug} · POST /schedule/seen
           POST /follow/{type}/{id} · POST /rate (later in phase 8)
 City      GET /city/ghosts
+Yuuki     GET /yuuki?before (state, history, questions left) · POST /yuuki/chat {message, lang} (429 yuuki_limit, 503 yuuki_busy|yuuki_off) · DELETE /yuuki
 Referral  GET /me/referral
 Studio    /fadmin/* (ported)
 Admin     /admin/* (users, catalog, news, comments, economy-config, quests, shop, sponsor, payments, analytics, audit)

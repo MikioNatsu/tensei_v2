@@ -19,3 +19,8 @@ dump.rdb
 
 # Local media store (MEDIA_DIR)
 /data/
+
+# ai_service
+__pycache__/
+.pytest_cache/
+ai_service/.venv/

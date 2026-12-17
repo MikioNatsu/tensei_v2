@@ -25,6 +25,8 @@ const (
 	TypeMediaTranscode = "media:transcode"
 	// TypeAiringSync refreshes airing shows' next episode from AniList.
 	TypeAiringSync = "catalog:airing_sync"
+	// TypeYuukiPurge deletes Yuuki chats older than yuuki.rules.keep_days.
+	TypeYuukiPurge = "yuuki:purge"
 )
 
 // Queues and their relative priority.
