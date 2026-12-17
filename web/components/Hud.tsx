@@ -28,6 +28,8 @@ export function Hud() {
           </Link>
           <Link href="/catalog">{d.nav.catalog}</Link>
           <Link href="/quests">{d.nav.quests}</Link>
+          <Link href="/schedule">{d.nav.schedule}</Link>
+          <Link href="/news">{d.nav.news}</Link>
           <Link href="/shop">{d.nav.shop}</Link>
           <Link href="/premium" className={styles.navPremium}>
             {d.nav.premium}

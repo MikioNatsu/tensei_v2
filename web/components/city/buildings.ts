@@ -22,7 +22,7 @@ export const BUILDINGS: Building[] = [
   { key: "quests", href: "/quests", neon: "#ffc23d", wall: ["#33204f", "#221536"], height: 300 },
   { key: "cafe", href: null, neon: "#c79bff", wall: ["#2b1f4f", "#1c1437"], height: 270 },
   { key: "apartment", href: "/wardrobe", neon: "#45ffb0", wall: ["#24285a", "#171a3f"], height: 400 },
-  { key: "newsstand", href: null, neon: "#ff7a3d", wall: ["#2e1f45", "#1f1530"], height: 250 },
+  { key: "newsstand", href: "/news", neon: "#ff7a3d", wall: ["#2e1f45", "#1f1530"], height: 250 },
 ];
 
 /** World layout shared by the scene and the hub. */

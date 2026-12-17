@@ -395,6 +395,13 @@ export function AnimeEditor({ id }: { id: number }) {
         )}
       </section>
 
+      {can.catalog(role) && (
+        <section className={`panel ${s.box}`}>
+          <h2>{a.catalog.nextTitle}</h2>
+          <NextEpisodeForm key={`${x.id}-${x.next_episode_at ?? ""}`} anime={x} onSaved={detail.reload} />
+        </section>
+      )}
+
       <section className={`panel ${s.box}`}>
         <h2>{a.catalog.details}</h2>
         {can.catalog(role) ? (
@@ -422,6 +429,52 @@ export function AnimeEditor({ id }: { id: number }) {
         </Modal>
       )}
     </>
+  );
+}
+
+/** The next episode's number and time, shown on the schedule page. */
+function NextEpisodeForm({ anime, onSaved }: { anime: AnimeFull; onSaved: () => void }) {
+  const a = useAdminDict();
+  const f = useFormat();
+  const act = useAction();
+  const [num, setNum] = useState(anime.next_episode_number ? String(anime.next_episode_number) : "");
+  const [at, setAt] = useState(toLocalInput(anime.next_episode_at));
+  const save = (body: { next_episode_number: number | null; next_episode_at: string | null }) =>
+    act.run(() => api(`/admin/anime/${anime.id}/next-episode`, { method: "PUT", body })).then((ok) => ok && onSaved());
+
+  return (
+    <form
+      className={s.form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save({ next_episode_number: num ? Number(num) : null, next_episode_at: fromLocalInput(at) });
+      }}
+    >
+      <div className={s.toolbar}>
+        <Field label={a.catalog.nextNumber}>
+          <input type="number" min={1} max={5000} value={num} onChange={(e) => setNum(e.target.value)} />
+        </Field>
+        <Field label={a.catalog.nextAt}>
+          <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
+        </Field>
+        <button type="submit" className="btn" disabled={act.busy}>
+          {a.common.save}
+        </button>
+        <button
+          type="button"
+          className="btn btn-quiet"
+          disabled={act.busy || (!anime.next_episode_number && !anime.next_episode_at)}
+          onClick={() => void save({ next_episode_number: null, next_episode_at: null })}
+        >
+          {a.catalog.nextClear}
+        </button>
+      </div>
+      <p className={s.hint}>
+        {a.catalog.nextHint}
+        {anime.airing_synced_at && <> {fmt(a.catalog.synced, { t: f.dateTime(anime.airing_synced_at) })}</>}
+      </p>
+      <ErrorBox error={act.error} />
+    </form>
   );
 }
 

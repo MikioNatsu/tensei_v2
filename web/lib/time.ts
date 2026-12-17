@@ -30,3 +30,20 @@ export function clock(seconds: number): string {
   const m = Math.floor((s % 3600) / 60);
   return `${h > 0 ? h + ":" + String(m).padStart(2, "0") : m}:${String(s % 60).padStart(2, "0")}`;
 }
+
+/** "14 dekabr 2026" style date in Tashkent. */
+export function dateLong(v: string | Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: TZ, day: "numeric", month: "long", year: "numeric" }).format(new Date(v));
+}
+
+/** "21:30" in Tashkent. */
+export function timeOnly(v: string | Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(v));
+}
+
+/** A Tashkent YYYY-MM-DD as a weekday and date ("Juma, 18 dekabr"). */
+export function dayLabel(day: string, locale: string): string {
+  // Noon UTC on that date is the same calendar day in Tashkent.
+  const d = new Date(day + "T12:00:00Z");
+  return new Intl.DateTimeFormat(locale, { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(d);
+}

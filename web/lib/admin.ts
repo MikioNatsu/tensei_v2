@@ -16,7 +16,9 @@ export type Section =
   | "shop"
   | "sponsor"
   | "studios"
-  | "audit";
+  | "audit"
+  | "news"
+  | "comments";
 
 export type Session = { role: Role; sections: Section[] };
 
@@ -108,6 +110,9 @@ export type AnimeFull = {
   mal_id: number | null;
   anilist_id: number | null;
   archived_at: string | null;
+  next_episode_number: number | null;
+  next_episode_at: string | null;
+  airing_synced_at: string | null;
 };
 
 export type MediaState = "none" | "uploaded" | "processing" | "ready" | "failed";
@@ -326,6 +331,68 @@ export type Sponsor = {
   credited: number;
   clicks: number;
   views_today: number;
+};
+
+export type NewsRow = {
+  id: number;
+  slug: string;
+  kind: string;
+  title_uz: string;
+  title_ru: string;
+  pinned: boolean;
+  published_at: string | null;
+  updated_at: string;
+  anime_id: number | null;
+  author_name: string;
+};
+
+export type NewsFull = {
+  id: number;
+  slug: string;
+  kind: string;
+  title_uz: string;
+  title_ru: string;
+  summary_uz: string;
+  summary_ru: string;
+  body_uz: string;
+  body_ru: string;
+  cover_url: string;
+  anime_id: number | null;
+  tags: string[];
+  source_name: string;
+  source_url: string;
+  pinned: boolean;
+  published_at: string | null;
+};
+
+export type AdminComment = {
+  id: number;
+  anime_id: number;
+  anime_slug: string;
+  anime_title: string;
+  episode_number: number;
+  body: string;
+  ts_seconds: number | null;
+  spoiler: boolean;
+  likes: number;
+  reports: number;
+  hidden_at: string | null;
+  deleted_at: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  user_id: number;
+  first_name: string;
+  username: string | null;
+  banned_at: string | null;
+};
+
+export type CommentReport = {
+  comment_id: number;
+  reason: string;
+  created_at: string;
+  user_id: number;
+  first_name: string;
+  username: string | null;
 };
 
 // ---- studio (/fadmin) ----

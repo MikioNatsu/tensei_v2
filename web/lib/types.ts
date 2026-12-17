@@ -356,3 +356,74 @@ export type ShopView = {
 };
 
 export type Purchase = { item: Item; balances: Balances };
+
+export type CommentAuthor = {
+  id: number;
+  name: string;
+  username: string | null;
+  level: number;
+  rank: string;
+  /** Staff only. */
+  role?: string;
+  vip: boolean;
+  look: Look;
+};
+
+export type Comment = {
+  id: number;
+  body: string;
+  ts_seconds: number | null;
+  spoiler: boolean;
+  likes: number;
+  liked: boolean;
+  mine: boolean;
+  hidden: boolean;
+  created_at: string;
+  author: CommentAuthor;
+};
+
+export type CommentPage = { items: Comment[]; total: number; next_before: number | null };
+
+export type NewsAnime = { slug: string; title_uz: string; title_ru: string; poster_url?: string | null };
+
+export type NewsCard = {
+  slug: string;
+  kind: string;
+  title_uz: string;
+  title_ru: string;
+  summary_uz: string;
+  summary_ru: string;
+  cover_url: string;
+  tags: string[];
+  pinned: boolean;
+  published_at: string;
+  anime: NewsAnime | null;
+};
+
+export type NewsPost = NewsCard & {
+  /** Markdown. */
+  body_uz: string;
+  body_ru: string;
+  source_name: string;
+  source_url: string;
+  updated_at: string;
+};
+
+export type NewsPage = { items: NewsCard[]; total: number; page: number; limit: number };
+
+export type ScheduleSlot = {
+  anime_id: number;
+  slug: string;
+  title_uz: string;
+  title_ru: string;
+  title_original: string;
+  poster_url: string;
+  kind: string;
+  vip_only: boolean;
+  number: number;
+  at: string;
+  released: boolean;
+  episodes_total: number | null;
+};
+
+export type Schedule = { today: string; days: { date: string; slots: ScheduleSlot[] }[] };

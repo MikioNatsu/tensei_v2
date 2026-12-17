@@ -22,7 +22,9 @@ export function useSession(): Session {
 export const sectionHref: Record<Section, string> = {
   dashboard: "/admin",
   catalog: "/admin/catalog",
+  news: "/admin/news",
   users: "/admin/users",
+  comments: "/admin/comments",
   payments: "/admin/payments",
   economy: "/admin/economy",
   quests: "/admin/quests",
