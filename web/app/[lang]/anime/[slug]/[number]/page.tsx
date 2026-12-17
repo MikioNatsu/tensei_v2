@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Comments } from "@/components/Comments";
 import { EpisodeGrid } from "@/components/EpisodeGrid";
 import { Player } from "@/components/Player";
 import { WatchInBot } from "@/components/WatchInBot";
@@ -59,6 +60,7 @@ async function WatchContent({ params }: { params: Props["params"] }) {
         <h2 id="episodes">{d.anime.episodes}</h2>
         <EpisodeGrid animeId={a.id} slug={a.slug} vipOnly={a.vip_only} episodes={a.episodes} current={ep.number} />
       </section>
+      <Comments slug={a.slug} number={ep.number} />
     </>
   );
 }

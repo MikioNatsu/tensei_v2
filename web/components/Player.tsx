@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiFailure } from "@/lib/client";
 import { attachStream } from "@/lib/hls";
+import { SEEK_EVENT, TIME_EVENT } from "@/lib/player-events";
 import { fmt } from "@/lib/i18n";
 import { countdown, dateTime } from "@/lib/time";
 import { useNow } from "@/lib/use-now";
@@ -375,6 +376,29 @@ function Video({
     document.addEventListener("visibilitychange", flush);
     return () => document.removeEventListener("visibilitychange", flush);
   }, [report]);
+
+  // Comments talk to the player through window events: a timestamp link seeks,
+  // and the comment form asks for the current time.
+  useEffect(() => {
+    const seek = (e: Event) => {
+      const video = ref.current;
+      const t = (e as CustomEvent<number>).detail;
+      if (!video || typeof t !== "number") return;
+      video.currentTime = t;
+      video.scrollIntoView({ behavior: "smooth", block: "center" });
+      void video.play().catch(() => undefined);
+    };
+    const ask = (e: Event) => {
+      const video = ref.current;
+      if (video) (e as CustomEvent<{ set: (t: number) => void }>).detail.set(Math.floor(video.currentTime));
+    };
+    window.addEventListener(SEEK_EVENT, seek);
+    window.addEventListener(TIME_EVENT, ask);
+    return () => {
+      window.removeEventListener(SEEK_EVENT, seek);
+      window.removeEventListener(TIME_EVENT, ask);
+    };
+  }, []);
 
   const goNext = async () => {
     const nextId = stream.next_episode_id;

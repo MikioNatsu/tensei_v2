@@ -269,6 +269,8 @@ Built (phase 5): `/city` draws the street with PixiJS (imported only by the City
 - **Comments**: per episode, optional timestamp link (`12:34` jumps the player), spoiler tag, likes, avatar bust + rank badge. XP capped.
 - **Profile = character sheet**: full-body avatar, rank/level/XP bar, stats (episodes, hours, genre radar), badges, 3-anime showcase, lists (watching / planned / done / dropped), followed studios.
 
+
+Built (phase 8a): **comments** belong to an anime and an episode number, not to one video, so every dub of the same episode shares one thread. Limits are `comments.rules` (length, posts per hour, minimum level, reports that hide a comment until staff look). Likes and reports are one per user; a hidden comment stays visible to its author. A comment, likes given and comment counts feed the quests `d_comment`, `d_likes` and `w_comments`, with XP capped like every social action. Staff see the reported queue (or every comment) under Admin → Comments and keep, delete or restore; each action is audited. **News**: staff write posts in Uzbek and Russian (Markdown, no raw HTML), as drafts, scheduled (a future `published_at`) or live, optionally pinned and tied to an anime; `/news` lists them by kind. **Schedule**: `/schedule` shows `schedule.days` Tashkent days of episodes already out and the next episode each airing show expects. The next episode comes from AniList every 30 minutes for shows with an AniList id (the worker's airing sync; off when `ANILIST_URL` is empty), and staff can type it on the anime page for the rest. Opening the schedule counts for the quest `d_schedule`.
 ---
 
 ## 12. Telegram bot
@@ -385,7 +387,8 @@ referrals(inviter_id, friend_id, status, qualified_at)
 items(id, slot, rarity, price_neon, price_crystal, assets jsonb, source)  user_items(user_id, item_id, acquired_via)
 avatars(user_id, loadout jsonb)
 shop_rotation(week, slot, item_id)
-comments(id, episode_id, user_id, body, ts_seconds, spoiler, likes, created_at)   comment_likes
+comments(id, anime_id, episode_number, user_id, body, ts_seconds, spoiler, likes, reports, hidden_at, deleted_at, created_at)   comment_likes, comment_reports
+news_posts(id, slug, kind, titles/summaries/bodies uz+ru, cover, anime_id, tags, source, pinned, published_at)
 follows_anime, follows_studio, ratings
 sponsor_clips(id, video, link, daily_cap, starts_at, ends_at)  sponsor_views(viewer_key, clip_id, token, started_at, credited_at)
 fandubs, fandub_members, fandub_daily_stats   (+ phase 2: prices, purchases, studio wallet, payouts)
@@ -410,11 +413,13 @@ Sponsor   POST /sponsor/start → token · POST /sponsor/finish {token} · POST 
 Avatar    GET /items · GET /shop · POST /shop/buy · PUT /me/avatar
 Catalog   GET /genres · /anime?genre&kind&status&year&q&sort&page&limit · /anime/{slug} · /episodes/latest · /schedule · /news
           (catalog responses are viewer-independent and cacheable; per-viewer state comes from the Unlock routes)
-Social    GET/POST /episodes/{id}/comments · POST /comments/{id}/like · POST /follow/{type}/{id} · POST /rate
+Social    GET/POST /anime/{slug}/episodes/{number}/comments?sort&before · DELETE /comments/{id} · POST /comments/{id}/like {liked}
+          POST /comments/{id}/report {reason} · GET /news?kind&anime&page · GET /news/{slug} · POST /schedule/seen
+          POST /follow/{type}/{id} · POST /rate (later in phase 8)
 City      GET /city/ghosts
 Referral  GET /me/referral
 Studio    /fadmin/* (ported)
-Admin     /admin/* (users, catalog, economy-config, quests, shop, sponsor, payments, analytics, audit)
+Admin     /admin/* (users, catalog, news, comments, economy-config, quests, shop, sponsor, payments, analytics, audit)
 ```
 
 ---

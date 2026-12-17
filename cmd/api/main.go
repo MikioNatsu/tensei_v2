@@ -33,6 +33,7 @@ import (
 	"github.com/MikioNatsu/tensei_v2/internal/platform/storage"
 	"github.com/MikioNatsu/tensei_v2/internal/playback"
 	"github.com/MikioNatsu/tensei_v2/internal/progress"
+	"github.com/MikioNatsu/tensei_v2/internal/social"
 	"github.com/MikioNatsu/tensei_v2/internal/sponsor"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
 )
@@ -126,6 +127,8 @@ func run(cfg *config.Config, log *slog.Logger) error {
 		Modules: []api.Module{ident, catalog.NewHandlers(store.New(pool), log), play, pay, ads, progress.NewHandlers(game),
 			avatar.NewHandlers(looks),
 			city.NewHandlers(city.NewService(city.Options{Pool: pool, Settings: settings, Looks: looks, Game: game, Log: log})),
+			catalog.NewScheduleHandlers(store.New(pool), settings, log),
+			social.NewHandlers(social.NewService(social.Options{Pool: pool, Settings: settings, Looks: looks, Game: game, Log: log})),
 			staff},
 		Mounts: mounts,
 	})

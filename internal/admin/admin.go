@@ -126,7 +126,8 @@ func Sections(r auth.Role) []string {
 	}
 	add(r.CanManageCatalog(), "dashboard")
 	add(r.CanUpload(), "catalog")
-	add(r.CanModerate(), "users")
+	add(r.CanManageCatalog(), "news")
+	add(r.CanModerate(), "users", "comments")
 	add(r.CanManageMoney(), "payments")
 	add(r.CanEditEconomy(), "economy", "quests", "shop", "sponsor", "studios", "audit")
 	return out
@@ -165,6 +166,7 @@ func (h *Handlers) Mount(r chi.Router) {
 		r.With(upload).Get("/anime/{id}", h.getAnime)
 		r.With(catalog).Put("/anime/{id}", h.updateAnime)
 		r.With(catalog).Post("/anime/{id}/archive", h.archiveAnime)
+		r.With(catalog).Put("/anime/{id}/next-episode", h.setNextEpisode)
 		r.With(upload).Post("/anime/{id}/episodes", h.createEpisode)
 		r.With(upload).Put("/episodes/{id}", h.updateEpisode)
 		r.With(upload).Delete("/episodes/{id}", h.deleteEpisode)
@@ -191,6 +193,19 @@ func (h *Handlers) Mount(r chi.Router) {
 		r.With(economyEd).Post("/users/{id}/items", h.grantItem)
 		r.With(money).Post("/users/{id}/subscription", h.grantSubscription)
 		r.With(need(auth.Role.CanAssignRoles)).Put("/users/{id}/role", h.setRole)
+
+		r.With(catalog).Get("/news", h.listNews)
+		r.With(catalog).Post("/news", h.createNews)
+		r.With(catalog).Get("/news/{id}", h.getNews)
+		r.With(catalog).Put("/news/{id}", h.updateNews)
+		r.With(catalog).Delete("/news/{id}", h.deleteNews)
+
+		// Comments: moderators keep, delete or restore reported comments.
+		r.With(moderate).Get("/comments", h.listComments)
+		r.With(moderate).Get("/comments/{id}/reports", h.commentReports)
+		r.With(moderate).Post("/comments/{id}/keep", h.moderateComment("keep"))
+		r.With(moderate).Post("/comments/{id}/delete", h.moderateComment("delete"))
+		r.With(moderate).Post("/comments/{id}/restore", h.moderateComment("restore"))
 
 		r.With(money).Get("/payments", h.listPayments)
 		r.With(money).Post("/payments/{id}/check", h.checkPayment)

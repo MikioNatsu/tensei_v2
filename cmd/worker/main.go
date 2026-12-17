@@ -12,6 +12,7 @@ import (
 
 	"github.com/MikioNatsu/tensei_v2/db"
 	"github.com/MikioNatsu/tensei_v2/internal/bot"
+	"github.com/MikioNatsu/tensei_v2/internal/catalog"
 	"github.com/MikioNatsu/tensei_v2/internal/economy"
 	"github.com/MikioNatsu/tensei_v2/internal/media"
 	"github.com/MikioNatsu/tensei_v2/internal/payments"
@@ -108,6 +109,19 @@ func run(cfg *config.Config, log *slog.Logger) error {
 		)
 	} else {
 		log.Info("BOT_TOKEN not set: bot notifications are off")
+	}
+
+	// Next-episode times for the schedule, from AniList. Each run reads only
+	// shows that are stale or past their announced episode.
+	if cfg.AniListURL != "" {
+		airing := catalog.NewAiringSync(store.New(pool), cfg.AniListURL, log)
+		mux.HandleFunc(queue.TypeAiringSync, func(ctx context.Context, _ *asynq.Task) error {
+			_, err := airing.Run(ctx)
+			return err
+		})
+		periodic = append(periodic, job{"@every 30m", queue.TypeAiringSync, 30 * time.Minute})
+	} else {
+		log.Info("ANILIST_URL empty: the airing schedule sync is off")
 	}
 
 	// Periodic jobs. Every worker registers them; Unique drops the duplicates
