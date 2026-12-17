@@ -94,6 +94,9 @@ type Querier interface {
 	ClaimUserQuest(ctx context.Context, arg ClaimUserQuestParams) (ClaimUserQuestRow, error)
 	ClearAnimeGenres(ctx context.Context, animeID int64) error
 	ClearRotation(ctx context.Context, week string) error
+	// Deletes the chat, but today's questions stay as empty rows so clearing
+	// doesn't reset the daily limit.
+	ClearYuukiMessages(ctx context.Context, arg ClearYuukiMessagesParams) error
 	ClickSponsorView(ctx context.Context, token string) (int64, error)
 	// Latest progress per anime, most recently watched first.
 	ContinueWatching(ctx context.Context, arg ContinueWatchingParams) ([]ContinueWatchingRow, error)
@@ -114,6 +117,7 @@ type Querier interface {
 	CountUserCommentsSince(ctx context.Context, arg CountUserCommentsSinceParams) (int64, error)
 	CountXPEventsSince(ctx context.Context, arg CountXPEventsSinceParams) (int64, error)
 	CountXPSource(ctx context.Context, arg CountXPSourceParams) (int32, error)
+	CountYuukiQuestionsSince(ctx context.Context, arg CountYuukiQuestionsSinceParams) (int64, error)
 	CreateCluster(ctx context.Context, arg CreateClusterParams) (GuestCluster, error)
 	CreateGuest(ctx context.Context, arg CreateGuestParams) error
 	CreditSponsorView(ctx context.Context, arg CreditSponsorViewParams) error
@@ -123,6 +127,7 @@ type Querier interface {
 	DeleteOldBotLogins(ctx context.Context, expiresAt time.Time) (int64, error)
 	// Sent rows are kept a while so their dedupe keys still stop repeats.
 	DeleteOldOutbox(ctx context.Context, createdAt time.Time) (int64, error)
+	DeleteYuukiMessage(ctx context.Context, arg DeleteYuukiMessageParams) error
 	DenyBotLogin(ctx context.Context, id int64) (int64, error)
 	// The user blocked the bot: nothing queued for them will be sent.
 	DropUserOutbox(ctx context.Context, userID int64) error
@@ -182,6 +187,7 @@ type Querier interface {
 	GrantItem(ctx context.Context, arg GrantItemParams) (int32, error)
 	// Level milestone items for levels in (from, to]; returns the newly granted keys.
 	GrantLevelItems(ctx context.Context, arg GrantLevelItemsParams) ([]string, error)
+	HideYuukiQuestions(ctx context.Context, userID int64) error
 	IncrementAnimeViews(ctx context.Context, id int64) error
 	InsertAudit(ctx context.Context, arg InsertAuditParams) error
 	// ---- website login through the bot ----
@@ -205,6 +211,7 @@ type Querier interface {
 	InsertUserQuest(ctx context.Context, arg InsertUserQuestParams) error
 	// No row when idem_key was used before (the XP was granted already).
 	InsertXPEvent(ctx context.Context, arg InsertXPEventParams) (int64, error)
+	InsertYuukiMessage(ctx context.Context, arg InsertYuukiMessageParams) (InsertYuukiMessageRow, error)
 	// A moderator keeps a reported comment: shown again, later reports do not hide it.
 	KeepComment(ctx context.Context, id int64) (int64, error)
 	// Newest published episodes for the home page, one row per anime+number
@@ -252,6 +259,10 @@ type Querier interface {
 	ListUserItemKeys(ctx context.Context, userID int64) ([]string, error)
 	// The user's quests for today (daily) and this week (weekly, chain).
 	ListUserQuests(ctx context.Context, arg ListUserQuestsParams) ([]ListUserQuestsRow, error)
+	// The newest messages first; the caller reverses them.
+	ListYuukiMessages(ctx context.Context, arg ListYuukiMessagesParams) ([]ListYuukiMessagesRow, error)
+	// Serializes one user's chat sends so the daily limit holds under parallel requests.
+	LockYuukiUser(ctx context.Context, userID int64) error
 	MarkAiringSynced(ctx context.Context, id int64) error
 	MarkBotBlocked(ctx context.Context, id int64) error
 	// ---- bot users ----
@@ -282,6 +293,7 @@ type Querier interface {
 	PendingPayments(ctx context.Context, arg PendingPaymentsParams) ([]Payment, error)
 	// A clip that is live and under its caps, the least shown today first.
 	PickSponsorClip(ctx context.Context, arg PickSponsorClipParams) (SponsorClip, error)
+	PurgeYuukiMessages(ctx context.Context, before time.Time) (int64, error)
 	RaiseEnergyBonusMax(ctx context.Context, arg RaiseEnergyBonusMaxParams) error
 	ResolveReferral(ctx context.Context, arg ResolveReferralParams) error
 	RestoreComment(ctx context.Context, id int64) (int64, error)

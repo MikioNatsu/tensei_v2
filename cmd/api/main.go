@@ -36,6 +36,7 @@ import (
 	"github.com/MikioNatsu/tensei_v2/internal/social"
 	"github.com/MikioNatsu/tensei_v2/internal/sponsor"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
+	"github.com/MikioNatsu/tensei_v2/internal/yuuki"
 )
 
 const (
@@ -129,6 +130,10 @@ func run(cfg *config.Config, log *slog.Logger) error {
 			city.NewHandlers(city.NewService(city.Options{Pool: pool, Settings: settings, Looks: looks, Game: game, Log: log})),
 			catalog.NewScheduleHandlers(store.New(pool), settings, log),
 			social.NewHandlers(social.NewService(social.Options{Pool: pool, Settings: settings, Looks: looks, Game: game, Log: log})),
+			yuuki.NewHandlers(yuuki.NewService(yuuki.Options{
+				Pool: pool, Settings: settings, Game: game, Log: log,
+				URL: cfg.Yuuki.URL, Key: cfg.Yuuki.Key, Timeout: cfg.Yuuki.Timeout,
+			})),
 			staff},
 		Mounts: mounts,
 	})

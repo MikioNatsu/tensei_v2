@@ -427,3 +427,31 @@ export type ScheduleSlot = {
 };
 
 export type Schedule = { today: string; days: { date: string; slots: ScheduleSlot[] }[] };
+
+/** One line in the Yuuki Café chat. */
+export type YuukiMessage = {
+  id: number;
+  role: "user" | "assistant";
+  body: string;
+  created_at: string;
+};
+
+/** GET /yuuki. */
+export type YuukiState = {
+  enabled: boolean;
+  used: number;
+  limit: number;
+  max_length: number;
+  resets_at: string;
+  messages: YuukiMessage[]; // oldest first
+  more: boolean;
+};
+
+/** POST /yuuki/chat. */
+export type YuukiReply = {
+  question: YuukiMessage;
+  answer: YuukiMessage;
+  used: number;
+  limit: number;
+  rewards: Rewards;
+};

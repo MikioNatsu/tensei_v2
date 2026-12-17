@@ -1,6 +1,5 @@
 # Full stack for the VPS and for local runs: `docker compose up -d --build`.
 # Every port is bound to 127.0.0.1; nginx on the host is the only public entry.
-# ai_service is added in a later phase.
 
 x-go-env: &go-env
   APP_ENV: ${APP_ENV:-production}
@@ -29,6 +28,9 @@ x-go-env: &go-env
   MEDIA_URL: ${MEDIA_URL:-https://tensei.uz/media}
   MEDIA_MAX_UPLOAD_MB: ${MEDIA_MAX_UPLOAD_MB:-4096}
   MIGRATE_ON_START: "false" # the migrate service runs first
+  # Yuuki Café: the API calls ai_service; leave YUUKI_KEY empty to turn the chat off.
+  YUUKI_URL: ${YUUKI_KEY:+http://ai:8001}
+  YUUKI_KEY: ${YUUKI_KEY:-}
 
 services:
   postgres:
@@ -101,6 +103,26 @@ services:
     command: ["tensei-bot"]
     restart: unless-stopped
     environment: *go-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Yuuki's answers: rules, catalog lookup and the LLM providers. Only the API talks to it.
+  ai:
+    build: ./ai_service
+    restart: unless-stopped
+    environment:
+      INTERNAL_API_KEY: ${YUUKI_KEY:-}
+      DATABASE_URL: postgres://${POSTGRES_USER:-tensei}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tensei}?sslmode=disable
+      SITE_URL: ${SITE_URL:-https://tensei.uz}
+      SUPPORT_URL: ${SUPPORT_URL:-}
+      BOT_USERNAME: ${BOT_USERNAME:-}
+      CHANNEL_URL: ${CHANNEL_URL:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODELS: ${OPENROUTER_MODELS:-google/gemini-2.5-flash-lite}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODELS: ${GROQ_MODELS:-openai/gpt-oss-120b,llama-3.3-70b-versatile,llama-3.1-8b-instant}
+      LOCAL_LLM_URL: ${LOCAL_LLM_URL:-}
+      LOCAL_LLM_FIRST: ${LOCAL_LLM_FIRST:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
 

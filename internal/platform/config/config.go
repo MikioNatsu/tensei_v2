@@ -42,6 +42,10 @@ type Config struct {
 	// times from. Empty turns the schedule sync off.
 	AniListURL string
 
+	// Yuuki is the ai_service that answers the Yuuki Café chat. An empty URL
+	// turns the chat off; the key is sent as X-Internal-Key.
+	Yuuki YuukiConfig
+
 	S3    S3Config
 	Media MediaConfig
 	InPay InPayConfig
@@ -80,20 +84,25 @@ type MediaConfig struct {
 func Load() *Config {
 	loadDotEnv(".env")
 	return &Config{
-		AppEnv:          str("APP_ENV", "development"),
-		Port:            num("PORT", 8080),
-		SiteURL:         strings.TrimRight(str("SITE_URL", "http://localhost:3000"), "/"),
-		CORSOrigins:     list(str("CORS_ORIGINS", "http://localhost:3000")),
-		DatabaseURL:     str("DATABASE_URL", "postgres://postgres:postgres@127.0.0.1:5432/tensei?sslmode=disable"),
-		RedisURL:        str("REDIS_URL", "redis://127.0.0.1:6379/0"),
-		MigrateOnStart:  str("MIGRATE_ON_START", "true") == "true",
-		JWTSecret:       str("JWT_SECRET", ""),
-		IPHashSalt:      str("IP_HASH_SALT", ""),
-		BotToken:        str("BOT_TOKEN", ""),
-		BotUsername:     str("BOT_USERNAME", ""),
-		BotAPIURL:       str("BOT_API_URL", ""),
-		OwnerTgIDs:      ids(str("OWNER_TG_IDS", "")),
-		AniListURL:      str("ANILIST_URL", "https://graphql.anilist.co"),
+		AppEnv:         str("APP_ENV", "development"),
+		Port:           num("PORT", 8080),
+		SiteURL:        strings.TrimRight(str("SITE_URL", "http://localhost:3000"), "/"),
+		CORSOrigins:    list(str("CORS_ORIGINS", "http://localhost:3000")),
+		DatabaseURL:    str("DATABASE_URL", "postgres://postgres:postgres@127.0.0.1:5432/tensei?sslmode=disable"),
+		RedisURL:       str("REDIS_URL", "redis://127.0.0.1:6379/0"),
+		MigrateOnStart: str("MIGRATE_ON_START", "true") == "true",
+		JWTSecret:      str("JWT_SECRET", ""),
+		IPHashSalt:     str("IP_HASH_SALT", ""),
+		BotToken:       str("BOT_TOKEN", ""),
+		BotUsername:    str("BOT_USERNAME", ""),
+		BotAPIURL:      str("BOT_API_URL", ""),
+		OwnerTgIDs:     ids(str("OWNER_TG_IDS", "")),
+		AniListURL:     str("ANILIST_URL", "https://graphql.anilist.co"),
+		Yuuki: YuukiConfig{
+			URL:     strings.TrimRight(str("YUUKI_URL", ""), "/"),
+			Key:     str("YUUKI_KEY", ""),
+			Timeout: dur("YUUKI_TIMEOUT", 60*time.Second),
+		},
 		ShutdownTimeout: dur("SHUTDOWN_TIMEOUT", 15*time.Second),
 		Media: MediaConfig{
 			Dir:         str("MEDIA_DIR", "data/media"),
@@ -229,4 +238,11 @@ func loadDotEnv(path string) {
 			_ = os.Setenv(k, strings.Trim(strings.TrimSpace(v), `"'`))
 		}
 	}
+}
+
+// YuukiConfig points at ai_service.
+type YuukiConfig struct {
+	URL     string
+	Key     string
+	Timeout time.Duration
 }
