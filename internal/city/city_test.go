@@ -31,6 +31,7 @@ import (
 	"github.com/MikioNatsu/tensei_v2/internal/platform/auth"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/db/dbtest"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/ratelimit"
+	"github.com/MikioNatsu/tensei_v2/internal/platform/tz"
 	"github.com/MikioNatsu/tensei_v2/internal/playback"
 	"github.com/MikioNatsu/tensei_v2/internal/progress"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
@@ -223,6 +224,10 @@ func TestGhostsVisitsAndSessions(t *testing.T) {
 
 	// Visits: three buildings complete the daily city quest; repeats do not count.
 	a.exec(`UPDATE economy_config SET value = '{"daily":10,"weekly":10}' WHERE key = 'quests.counts'`)
+	// The daily city quest is today's (picks are random otherwise).
+	a.exec(`INSERT INTO user_quests (user_id, quest_id, period, goal)
+		SELECT u.id, q.id, $1, q.goal FROM users u, quests q WHERE q.key = 'd_city' ON CONFLICT DO NOTHING`,
+		"d:"+tz.DayKey(a.clock.Now()))
 	if code, out := guest.do("POST", "/city/visit", map[string]any{"building": "shop"}); code != 401 {
 		t.Fatalf("guest visit: %d %v", code, out)
 	}

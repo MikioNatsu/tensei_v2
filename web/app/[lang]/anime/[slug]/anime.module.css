@@ -106,3 +106,12 @@
     width: 52%;
   }
 }
+
+.studios {
+  color: var(--haze);
+  font-size: var(--step--1);
+}
+
+.studios a {
+  color: var(--cyan);
+}

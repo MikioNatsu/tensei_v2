@@ -265,6 +265,20 @@ func (s *Service) EpisodeCompleted(ctx context.Context, q store.Querier, userID 
 	}
 	out.Quests = append(out.Quests, moved...)
 
+	if e.FandubID != nil {
+		follows, err := q.FollowsStudio(ctx, store.FollowsStudioParams{UserID: userID, FandubID: *e.FandubID})
+		if err != nil {
+			return nil, err
+		}
+		if follows {
+			moved, err := track(ctx, q, cfg, userID, "watch_followed", 1, now)
+			if err != nil {
+				return nil, err
+			}
+			out.Quests = append(out.Quests, moved...)
+		}
+	}
+
 	fresh, err := q.CountNewGenres(ctx, store.CountNewGenresParams{
 		AnimeID: e.AnimeID, UserID: userID, Since: tz.StartOfWeek(now), EpisodeID: e.ID,
 	})

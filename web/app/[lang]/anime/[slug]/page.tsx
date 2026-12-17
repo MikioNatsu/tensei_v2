@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EpisodeGrid } from "@/components/EpisodeGrid";
+import { AnimeActions } from "@/components/Follow";
 import { PosterArt } from "@/components/Poster";
 import { getAnime } from "@/lib/api";
 import { getDict } from "@/lib/dict";
@@ -42,6 +43,12 @@ async function Anime({ params }: { params: PageProps<"/[lang]/anime/[slug]">["pa
   if (a.year) facts.push(["", String(a.year)]);
   if (a.episodes_total) facts.push(["", fmt(d.anime.episodesTotal, { n: a.episodes_total })]);
   if (a.age_rating) facts.push(["", a.age_rating]);
+  const studios = new Map<string, string>();
+  for (const n of a.episodes) {
+    for (const dub of n.dubs) {
+      if (dub.fandub_slug && dub.fandub_name) studios.set(dub.fandub_slug, dub.fandub_name);
+    }
+  }
 
   return (
     <article className={styles.anime}>
@@ -81,6 +88,18 @@ async function Anime({ params }: { params: PageProps<"/[lang]/anime/[slug]">["pa
               {d.home.watch}
             </Link>
           )}
+          {studios.size > 0 && (
+            <p className={styles.studios}>
+              <span>{d.anime.studios}: </span>
+              {[...studios].map(([slug, name], i) => (
+                <span key={slug}>
+                  {i > 0 && ", "}
+                  <Link href={`/studios/${slug}`}>{name}</Link>
+                </span>
+              ))}
+            </p>
+          )}
+          <AnimeActions animeId={a.id} rating={a.rating ?? { avg: 0, count: 0 }} />
         </div>
       </header>
       <section aria-labelledby="episodes" className={styles.episodes}>

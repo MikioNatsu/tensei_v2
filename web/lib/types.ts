@@ -45,7 +45,11 @@ export type Anime = Omit<Card, never> & {
   age_rating: string;
   genres: Genre[];
   episodes: EpisodeNumber[];
+  /** The site's own 1-10 scores (score is the imported one). */
+  rating: Rating;
 };
+
+export type Rating = { avg: number; count: number };
 
 export type LatestEpisode = {
   id: number;
@@ -455,3 +459,42 @@ export type YuukiReply = {
   limit: number;
   rewards: Rewards;
 };
+
+/** A studio card in the Fandub Guild Hall. */
+export type Studio = {
+  id: number;
+  slug: string;
+  name: string;
+  avatar_url: string;
+  verified: boolean;
+  description: string;
+  followers: number;
+  anime_count: number;
+};
+
+export type StudioAnime = {
+  id: number;
+  slug: string;
+  title_uz: string;
+  title_ru: string;
+  poster_url: string;
+  kind: string;
+  year: number | null;
+  status: string;
+  episodes: number;
+  last_number: number;
+  last_at: string;
+};
+
+export type StudioPage = Omit<Studio, "anime_count"> & { created_at: string; anime: StudioAnime[] };
+
+export type Followed = { following: boolean; followers: number; quests?: QuestProgress[] };
+
+export type MyFollows = {
+  studios: { id: number; slug: string; name: string; avatar_url: string; verified: boolean }[];
+  anime: { id: number; slug: string; title_uz: string; title_ru: string; poster_url: string }[];
+};
+
+export type AnimeState = { following: boolean; score: number | null };
+
+export type Rated = { score: number; rating: Rating; rewards: Rewards };

@@ -220,6 +220,20 @@ type FandubMember struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type FollowsAnime struct {
+	UserID    int64     `json:"user_id"`
+	AnimeID   int64     `json:"anime_id"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type FollowsStudio struct {
+	UserID    int64     `json:"user_id"`
+	FandubID  int64     `json:"fandub_id"`
+	Active    bool      `json:"active"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type Genre struct {
 	ID     int32  `json:"id"`
 	Slug   string `json:"slug"`
@@ -338,6 +352,14 @@ type Quest struct {
 	StartsAt  *time.Time      `json:"starts_at"`
 	EndsAt    *time.Time      `json:"ends_at"`
 	CreatedAt time.Time       `json:"created_at"`
+}
+
+type Rating struct {
+	UserID    int64     `json:"user_id"`
+	AnimeID   int64     `json:"anime_id"`
+	Score     int16     `json:"score"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type Referral struct {

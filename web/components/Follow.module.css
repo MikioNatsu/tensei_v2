@@ -1,0 +1,59 @@
+.follow {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.count {
+  color: var(--haze);
+  font-size: var(--step--1);
+}
+
+.actions {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: start;
+}
+
+.rate {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.label {
+  font-weight: 700;
+  font-size: var(--step--1);
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.score {
+  min-width: 2.1rem;
+  height: 2.1rem;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.score:hover:not(:disabled) {
+  border-color: var(--amber);
+}
+
+.score[data-on] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--night);
+}
+
+.score:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

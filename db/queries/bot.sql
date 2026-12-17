@@ -100,14 +100,18 @@ UPDATE bot_outbox SET sent_at = now(), error = 'blocked' WHERE user_id = $1 AND 
 -- off (users.notify), and only after pressing Start in the bot.
 
 -- name: NotifyEpisodeCandidates :many
--- Episodes that became public in (since, now], for users who watched that anime.
+-- Episodes that became public in (since, now], for users who watched or
+-- follow that anime, or follow the studio that dubbed the episode.
 SELECT DISTINCT ON (u.id, e.anime_id, e.number)
        u.id AS user_id, u.lang, e.id AS episode_id, e.anime_id, e.number,
        a.slug, a.title_uz, a.title_ru, coalesce(f.name, '') AS fandub
 FROM episodes e
 JOIN anime a ON a.id = e.anime_id AND a.archived_at IS NULL
 LEFT JOIN fandubs f ON f.id = e.fandub_id
-JOIN (SELECT DISTINCT user_id, anime_id FROM watch_progress) wp ON wp.anime_id = e.anime_id
+JOIN (SELECT user_id, anime_id, NULL::bigint AS fandub_id FROM watch_progress
+      UNION SELECT user_id, anime_id, NULL::bigint FROM follows_anime
+      UNION SELECT user_id, NULL::bigint, fandub_id FROM follows_studio WHERE active) wp
+  ON wp.anime_id = e.anime_id OR wp.fandub_id = e.fandub_id
 JOIN users u ON u.id = wp.user_id
 WHERE e.status = 'published'
   AND coalesce(e.early_until, e.released_at) > @since AND coalesce(e.early_until, e.released_at) <= @now
