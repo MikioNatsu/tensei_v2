@@ -32,6 +32,14 @@ func (h *Handlers) Mount(r chi.Router) {
 	r.With(member).Post("/comments/{id}/report", h.report)
 	r.With(auth.RequireUser).Post("/schedule/seen", h.scheduleSeen)
 
+	r.Get("/studios", h.studios)
+	r.Get("/studios/{slug}", h.studio)
+	r.With(member).Post("/follow/{type}/{id}", h.follow)
+	r.With(member).Delete("/follow/{type}/{id}", h.unfollow)
+	r.With(auth.RequireUser).Get("/me/follows", h.myFollows)
+	r.With(auth.RequireUser).Get("/me/anime/{id}", h.animeState)
+	r.With(member).Post("/rate", h.rate)
+
 	r.Get("/news", h.news)
 	r.Get("/news/{slug}", h.newsPost)
 }
@@ -50,6 +58,10 @@ func (h *Handlers) fail(w http.ResponseWriter, err error) {
 		httpx.Error(w, http.StatusForbidden, "own_comment", "You can't do that to your own comment.")
 	case errors.Is(err, ErrNotAuthor):
 		httpx.Error(w, http.StatusForbidden, "forbidden", "Not allowed.")
+	case errors.Is(err, ErrBadType):
+		httpx.Error(w, http.StatusBadRequest, "bad_type", "You can follow a studio or an anime.")
+	case errors.Is(err, ErrBadScore):
+		httpx.ErrorDetails(w, http.StatusBadRequest, "bad_score", "The score is out of range.", map[string]int{"min": MinScore, "max": MaxScore})
 	case errors.Is(err, ErrBadReason):
 		httpx.Error(w, http.StatusBadRequest, "bad_reason", "Unknown report reason.")
 	case errors.As(err, &bad) && errors.Is(err, ErrBadBody):

@@ -103,6 +103,29 @@ func pickQuests(pool []store.Quest, n int, seed uint64, daily bool) []store.Ques
 	return out
 }
 
+// forUser drops quests the user can't do yet: watching a followed studio's
+// episode needs a followed studio.
+func forUser(ctx context.Context, q store.Querier, userID int64, pool []store.Quest) ([]store.Quest, error) {
+	out := pool[:0:0]
+	follows := int64(-1)
+	for _, p := range pool {
+		if p.Type == "watch_followed" {
+			if follows < 0 {
+				n, err := q.CountUserStudioFollows(ctx, userID)
+				if err != nil {
+					return nil, err
+				}
+				follows = n
+			}
+			if follows == 0 {
+				continue
+			}
+		}
+		out = append(out, p)
+	}
+	return out, nil
+}
+
 // assign hands out today's and this week's quests if the user has none yet.
 func assign(ctx context.Context, q store.Querier, cfg economy.Config, userID int64, now time.Time) error {
 	for _, k := range []struct {
@@ -122,6 +145,9 @@ func assign(ctx context.Context, q store.Querier, cfg economy.Config, userID int
 		}
 		pool, err := q.ListQuestPool(ctx, store.ListQuestPoolParams{Kind: k.kind, Now: now})
 		if err != nil {
+			return err
+		}
+		if pool, err = forUser(ctx, q, userID, pool); err != nil {
 			return err
 		}
 		var picks []store.Quest

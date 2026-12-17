@@ -200,6 +200,13 @@ type Detail struct {
 	Views         int64         `json:"views"`
 	Genres        []store.Genre `json:"genres"`
 	Episodes      []Number      `json:"episodes"`
+	Rating        Rating        `json:"rating"` // site users' scores (Score is the imported one)
+}
+
+// Rating is the average of the site's 1-10 scores and how many there are.
+type Rating struct {
+	Avg   float64 `json:"avg"`
+	Count int64   `json:"count"`
 }
 
 // Number is one episode number with every dub available for it.
@@ -241,13 +248,18 @@ func (h *Handlers) detail(w http.ResponseWriter, r *http.Request) {
 		h.internal(w, err)
 		return
 	}
+	rating, err := h.q.AnimeRating(ctx, a.ID)
+	if err != nil {
+		h.internal(w, err)
+		return
+	}
 	cache(w, 60)
 	httpx.JSON(w, http.StatusOK, Detail{
 		ID: a.ID, Slug: a.Slug, TitleUz: a.TitleUz, TitleRu: a.TitleRu, TitleOriginal: a.TitleOriginal,
 		SynopsisUz: a.SynopsisUz, SynopsisRu: a.SynopsisRu, PosterURL: a.PosterUrl, BannerURL: a.BannerUrl,
 		Kind: a.Kind, Status: a.Status, Year: a.Year, Season: a.Season, EpisodesTotal: a.EpisodesTotal,
 		AgeRating: a.AgeRating, Score: a.Score, VIPOnly: a.AccessTier == "vip", Views: a.Views,
-		Genres: genres, Episodes: GroupEpisodes(eps),
+		Genres: genres, Episodes: GroupEpisodes(eps), Rating: Rating{Avg: rating.Avg, Count: rating.Count},
 	})
 }
 

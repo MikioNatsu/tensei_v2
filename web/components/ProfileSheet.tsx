@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/client";
 import { fmt, num, title } from "@/lib/i18n";
-import type { Profile, ReferralInfo } from "@/lib/types";
+import type { MyFollows, Profile, ReferralInfo } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { LoginButton } from "./Hud";
 import { RewardChips } from "./RewardChips";
@@ -141,8 +141,42 @@ export function ProfileSheet() {
         </section>
       </div>
 
+      <FollowedStudios />
       <Referral />
     </div>
+  );
+}
+
+/** The studios the user follows (GET /me/follows). */
+function FollowedStudios() {
+  const d = useDict();
+  const [f, setF] = useState<MyFollows | null>(null);
+  useEffect(() => {
+    api<MyFollows>("/me/follows")
+      .then(setF)
+      .catch(() => {});
+  }, []);
+  if (!f) return null;
+  return (
+    <section className={`panel ${styles.block}`} aria-labelledby="studios-title">
+      <h2 id="studios-title">{d.studios.mine}</h2>
+      {f.studios.length === 0 ? (
+        <p className={styles.muted}>
+          {d.studios.mineEmpty} <Link href="/studios">{d.studios.all}</Link>
+        </p>
+      ) : (
+        <ul className={styles.studios}>
+          {f.studios.map((s) => (
+            <li key={s.id}>
+              <Link href={`/studios/${s.slug}`}>
+                {s.name}
+                {s.verified ? " ✓" : ""}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

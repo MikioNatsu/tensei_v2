@@ -16,7 +16,7 @@ export type Building = {
 
 export const BUILDINGS: Building[] = [
   { key: "cinema", href: "/catalog", neon: "#ff3d9a", wall: ["#2a1d5e", "#1b1342"], height: 310 },
-  { key: "guild", href: null, neon: "#2ee6ff", wall: ["#1f2a5c", "#141c40"], height: 320 },
+  { key: "guild", href: "/studios", neon: "#2ee6ff", wall: ["#1f2a5c", "#141c40"], height: 320 },
   { key: "shop", href: "/shop", neon: "#d7ff3a", wall: ["#2d2258", "#1d163d"], height: 290 },
   { key: "bank", href: "/premium", neon: "#8fd8ff", wall: ["#1c2f55", "#12203c"], height: 420 },
   { key: "quests", href: "/quests", neon: "#ffc23d", wall: ["#33204f", "#221536"], height: 300 },

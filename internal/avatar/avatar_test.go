@@ -33,6 +33,7 @@ import (
 	dbx "github.com/MikioNatsu/tensei_v2/internal/platform/db"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/db/dbtest"
 	"github.com/MikioNatsu/tensei_v2/internal/platform/ratelimit"
+	"github.com/MikioNatsu/tensei_v2/internal/platform/tz"
 	"github.com/MikioNatsu/tensei_v2/internal/playback"
 	"github.com/MikioNatsu/tensei_v2/internal/progress"
 	"github.com/MikioNatsu/tensei_v2/internal/store"
@@ -267,8 +268,10 @@ func TestShopAndWardrobe(t *testing.T) {
 		t.Fatalf("legendary: %v", p)
 	}
 
-	// Every daily quest is handed out, so the outfit quest counts the change.
-	a.exec(`UPDATE economy_config SET value = '{"daily":10,"weekly":5}' WHERE key = 'quests.counts'`)
+	// The outfit quest is today's (picks are random otherwise), so it counts the change.
+	a.exec(`INSERT INTO user_quests (user_id, quest_id, period, goal)
+		SELECT u.id, q.id, $1, q.goal FROM users u, quests q WHERE q.key = 'd_outfit' ON CONFLICT DO NOTHING`,
+		"d:"+tz.DayKey(a.clock.Now()))
 	res := c.must(200, "PUT", "/me/avatar", map[string]any{"loadout": map[string]string{"hair": "hair_spiky_blue", "accessory": ""}})
 	st := res["state"].(map[string]any)
 	if lookKey(st["look"], "hair") != "hair_spiky_blue" || !slices.Contains(toStrings(st["owned"]), "hair_spiky_blue") {

@@ -82,6 +82,8 @@ type Querier interface {
 	AdvanceQuests(ctx context.Context, arg AdvanceQuestsParams) ([]AdvanceQuestsRow, error)
 	// Released episode numbers of an anime vs the ones this user completed.
 	AnimeCompletion(ctx context.Context, arg AnimeCompletionParams) (AnimeCompletionRow, error)
+	AnimeExists(ctx context.Context, id int64) (bool, error)
+	AnimeRating(ctx context.Context, animeID int64) (AnimeRatingRow, error)
 	ApproveBotLogin(ctx context.Context, arg ApproveBotLoginParams) (int64, error)
 	BanUser(ctx context.Context, arg BanUserParams) error
 	BotStats(ctx context.Context, since time.Time) (BotStatsRow, error)
@@ -100,6 +102,7 @@ type Querier interface {
 	ClickSponsorView(ctx context.Context, token string) (int64, error)
 	// Latest progress per anime, most recently watched first.
 	ContinueWatching(ctx context.Context, arg ContinueWatchingParams) ([]ContinueWatchingRow, error)
+	CountAnimeFollowers(ctx context.Context, animeID int64) (int64, error)
 	CountAssignedQuests(ctx context.Context, arg CountAssignedQuestsParams) (int32, error)
 	CountClaimedQuests(ctx context.Context, userID int64) (int32, error)
 	CountComments(ctx context.Context, arg CountCommentsParams) (int64, error)
@@ -114,7 +117,9 @@ type Querier interface {
 	CountReferrals(ctx context.Context, inviterID int64) (CountReferralsRow, error)
 	// Credited clips of one owner since a time (the daily limit).
 	CountSponsorCredits(ctx context.Context, arg CountSponsorCreditsParams) (int64, error)
+	CountStudioFollowers(ctx context.Context, fandubID int64) (int64, error)
 	CountUserCommentsSince(ctx context.Context, arg CountUserCommentsSinceParams) (int64, error)
+	CountUserStudioFollows(ctx context.Context, userID int64) (int64, error)
 	CountXPEventsSince(ctx context.Context, arg CountXPEventsSinceParams) (int64, error)
 	CountXPSource(ctx context.Context, arg CountXPSourceParams) (int32, error)
 	CountYuukiQuestionsSince(ctx context.Context, arg CountYuukiQuestionsSinceParams) (int64, error)
@@ -146,6 +151,12 @@ type Querier interface {
 	FindPaymentByOrder(ctx context.Context, arg FindPaymentByOrderParams) (Payment, error)
 	// Anime the user finished (anime_finish XP), newest first.
 	FinishedAnime(ctx context.Context, arg FinishedAnimeParams) ([]FinishedAnimeRow, error)
+	FollowAnime(ctx context.Context, arg FollowAnimeParams) error
+	// ---- follows ----
+	// Returns true only the first time this user ever follows this studio.
+	FollowStudio(ctx context.Context, arg FollowStudioParams) (bool, error)
+	FollowsAnime(ctx context.Context, arg FollowsAnimeParams) (bool, error)
+	FollowsStudio(ctx context.Context, arg FollowsStudioParams) (bool, error)
 	// Completed episodes per genre, most watched first.
 	GenreStats(ctx context.Context, arg GenreStatsParams) ([]GenreStatsRow, error)
 	GetAnimeByID(ctx context.Context, id int64) (Anime, error)
@@ -172,6 +183,7 @@ type Querier interface {
 	GetSponsorViewForUpdate(ctx context.Context, token string) (GetSponsorViewForUpdateRow, error)
 	GetStreak(ctx context.Context, userID int64) (Streak, error)
 	GetStreakForUpdate(ctx context.Context, userID int64) (Streak, error)
+	GetStudioBySlug(ctx context.Context, slug string) (GetStudioBySlugRow, error)
 	GetUser(ctx context.Context, id int64) (User, error)
 	GetUserByRefCode(ctx context.Context, refCode *string) (GetUserByRefCodeRow, error)
 	GetUserByTgID(ctx context.Context, tgID int64) (User, error)
@@ -237,6 +249,8 @@ type Querier interface {
 	ListConfigLog(ctx context.Context, arg ListConfigLogParams) ([]ListConfigLogRow, error)
 	ListEconomyConfig(ctx context.Context) ([]EconomyConfig, error)
 	ListFandubMembers(ctx context.Context, fandubID int64) ([]ListFandubMembersRow, error)
+	ListFollowedAnime(ctx context.Context, userID int64) ([]ListFollowedAnimeRow, error)
+	ListFollowedStudios(ctx context.Context, userID int64) ([]ListFollowedStudiosRow, error)
 	ListGenres(ctx context.Context) ([]Genre, error)
 	// Recently active users for the City, newest first.
 	ListGhosts(ctx context.Context, arg ListGhostsParams) ([]ListGhostsRow, error)
@@ -254,6 +268,12 @@ type Querier interface {
 	// Schedule.
 	// Airing shows whose next episode falls in [from, to).
 	ListScheduleAnime(ctx context.Context, arg ListScheduleAnimeParams) ([]ListScheduleAnimeRow, error)
+	// Anime the studio dubbed, newest released episode first. Counts only
+	// episodes that free users can see now.
+	ListStudioAnime(ctx context.Context, arg ListStudioAnimeParams) ([]ListStudioAnimeRow, error)
+	// ---- studios (the Fandub Guild Hall) ----
+	// Studios that are not archived, with their follower and anime counts.
+	ListStudios(ctx context.Context, now time.Time) ([]ListStudiosRow, error)
 	// Studios a user belongs to; admins see every studio (is_admin).
 	ListUserFandubs(ctx context.Context, arg ListUserFandubsParams) ([]ListUserFandubsRow, error)
 	ListUserItemKeys(ctx context.Context, userID int64) ([]string, error)
@@ -277,7 +297,8 @@ type Querier interface {
 	// ---- notification scans ----
 	// Each returns the users to notify; a user gets a kind unless they turned it
 	// off (users.notify), and only after pressing Start in the bot.
-	// Episodes that became public in (since, now], for users who watched that anime.
+	// Episodes that became public in (since, now], for users who watched or
+	// follow that anime, or follow the studio that dubbed the episode.
 	NotifyEpisodeCandidates(ctx context.Context, arg NotifyEpisodeCandidatesParams) ([]NotifyEpisodeCandidatesRow, error)
 	// Users who asked to hear when the day's quests are new, active in the last week.
 	NotifyQuestCandidates(ctx context.Context, arg NotifyQuestCandidatesParams) ([]NotifyQuestCandidatesRow, error)
@@ -337,6 +358,7 @@ type Querier interface {
 	StatsTotals(ctx context.Context, now time.Time) (StatsTotalsRow, error)
 	StudioDaily(ctx context.Context, arg StudioDailyParams) ([]StudioDailyRow, error)
 	StudioEpisodes(ctx context.Context, arg StudioEpisodesParams) ([]StudioEpisodesRow, error)
+	StudioExists(ctx context.Context, id int64) (bool, error)
 	// Distinct signed-in viewers of a studio's episodes (all time and since).
 	StudioViewers(ctx context.Context, arg StudioViewersParams) (StudioViewersRow, error)
 	// Total of one reason a user got since a time (daily caps on amounts).
@@ -349,16 +371,22 @@ type Querier interface {
 	// and its anime's new episodes are announced to this user.
 	TouchWatchProgress(ctx context.Context, arg TouchWatchProgressParams) error
 	UnbanUser(ctx context.Context, id int64) error
+	UnfollowAnime(ctx context.Context, arg UnfollowAnimeParams) error
+	UnfollowStudio(ctx context.Context, arg UnfollowStudioParams) error
 	UpdateNews(ctx context.Context, arg UpdateNewsParams) (NewsPost, error)
 	// inserted is true only the first time this user likes the comment.
 	UpsertCommentLike(ctx context.Context, arg UpsertCommentLikeParams) (bool, error)
 	UpsertFandubMember(ctx context.Context, arg UpsertFandubMemberParams) error
 	UpsertProgress(ctx context.Context, arg UpsertProgressParams) (UpsertProgressRow, error)
+	// ---- ratings ----
+	// Returns true when this is the user's first score for the anime.
+	UpsertRating(ctx context.Context, arg UpsertRatingParams) (bool, error)
 	// Creates the user on first Telegram login, refreshes profile fields afterwards.
 	UpsertTelegramUser(ctx context.Context, arg UpsertTelegramUserParams) (UpsertTelegramUserRow, error)
 	// The browser takes the session once.
 	UseBotLogin(ctx context.Context, id int64) (int64, error)
 	UserOwnsItem(ctx context.Context, arg UserOwnsItemParams) (bool, error)
+	UserRating(ctx context.Context, arg UserRatingParams) (int16, error)
 	// Totals for the profile: distinct episodes completed and seconds watched.
 	WatchStats(ctx context.Context, userID int64) (WatchStatsRow, error)
 }
